@@ -25,8 +25,16 @@ const logout = async () => {
 };
 
 const signUp = async (userData) => {
-  const response = await api().post("/auth/register", userData);
-  return response.data;
+  const { data } = await api().post("/auth/register", userData);
+  const response = data?.data;
+  if (response?.token && response?.user) {
+    localStorage.setItem("user", JSON.stringify(response.user));
+    localStorage.setItem("token", response.token);
+    if (response.user?.email) {
+      localStorage.setItem("email", response.user.email);
+    }
+  }
+  return data;
 };
 
 const verifyEmail = async (data) => {

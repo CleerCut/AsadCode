@@ -1,4 +1,5 @@
-import { CAMPAIGN_TYPE } from "@/common/constants/campaign.constant";
+import { CAMPAIGN_TYPE, COMPENSATION_TYPE } from "@/common/constants/campaign.constant";
+import { formatGiftedCreatorPayout } from "@/common/utils/campaign.utils";
 import {
   USAGE_RIGHTS_OPTIONS,
   EXCLUSIVITY_CLAUSE_OPTIONS,
@@ -149,10 +150,16 @@ export const QUICK_FIELD_DEFINITIONS = [
   },
   {
     id: "creatorFee",
-    label: "Creator Fee",
+    label: "Creator Payout",
     getValue: (ctx) => {
       const type = ctx.campaignData?.campaign_type;
-      if (type === CAMPAIGN_TYPE.AFFILIATE || type === CAMPAIGN_TYPE.GIFTED) return null;
+      if (
+        type === CAMPAIGN_TYPE.GIFTED ||
+        ctx.campaignData?.compensation_type === COMPENSATION_TYPE.GIFTED_PRODUCT
+      ) {
+        return formatGiftedCreatorPayout(ctx.campaignData?.product_value);
+      }
+      if (type === CAMPAIGN_TYPE.AFFILIATE) return null;
       return ctx.compensationItems[1]?.value ?? null;
     },
   },

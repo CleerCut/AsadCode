@@ -13,6 +13,7 @@ import { formatDate } from "@/common/utils/formate-date";
 import {
   formatCountriesWithRequirement,
   formatGenderForDisplay,
+  formatGiftedCreatorPayout,
   formatLanguageForDisplay,
 } from "@/common/utils/campaign.utils";
 
@@ -281,20 +282,12 @@ export default function useCampaignBriefModal(campaign = {}, isIndividualCreator
     }
   })();
 
-  // Determine if creator fee should show "Negotiable"
-  const getCreatorFeeDisplay = () => {
-    if (normalizedCampaign.campaign_type === CAMPAIGN_TYPE.GIFTED) {
-      if (normalizedCampaign.product_value) {
-        return formatCurrency(normalizedCampaign.product_value);
-      }
-      return "Gifted Product";
-    }
-
+  const getCreatorPayoutDisplay = () => {
     if (
-      normalizedCampaign.compensation_type === COMPENSATION_TYPE.GIFTED_PRODUCT &&
-      normalizedCampaign.product_value
+      normalizedCampaign.campaign_type === CAMPAIGN_TYPE.GIFTED ||
+      normalizedCampaign.compensation_type === COMPENSATION_TYPE.GIFTED_PRODUCT
     ) {
-      return formatCurrency(normalizedCampaign.product_value);
+      return formatGiftedCreatorPayout(normalizedCampaign.product_value);
     }
 
     if (normalizedCampaign.creator_fee && normalizedCampaign.creator_fee > 0) {
@@ -336,8 +329,8 @@ export default function useCampaignBriefModal(campaign = {}, isIndividualCreator
   const quickFields = [
     { label: "Campaign Type", value: campaignTypeLabel },
     {
-      label: "Creator Fee",
-      value: getCreatorFeeDisplay(),
+      label: "Creator Payout",
+      value: getCreatorPayoutDisplay(),
     },
     commissionPerSale > 0 && {
       label: "Earnings per Sale",

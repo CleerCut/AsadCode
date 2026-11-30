@@ -1,10 +1,7 @@
 import api from "@/common/utils/api";
-import { requireOnboardingEmailQuery } from "@/common/utils/users.util";
 
-const getOnboardingStatus = async (email) => {
-  const response = await api().get(
-    `/auth/onboarding/status?email=${requireOnboardingEmailQuery(email)}`
-  );
+const getOnboardingStatus = async (_email) => {
+  const response = await api().get(`/auth/onboarding/status`);
   return response.data;
 };
 

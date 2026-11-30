@@ -104,7 +104,7 @@ function Compensation({ campaignData, errors = {}, register, setValue }) {
         : "Select a product";
 
   const creatorPayOptions = [
-    { label: "Negotiable", value: "none", detail: "Agree on fee when hiring." },
+    { label: "Negotiable", value: "none", detail: "Agree on payout when hiring." },
     ...creatorCompensationOptions.map((option) => ({
       ...option,
       detail:
@@ -219,11 +219,11 @@ function Compensation({ campaignData, errors = {}, register, setValue }) {
                 <div className="min-w-0">
                   <FieldLabel label="Creator payment amount" />
                   <p className="mt-1 text-[10px] leading-snug text-gray-500 sm:text-xs">
-                    Optional. Choose how creators see their fee.
+                    Optional. Choose how creators see their payout.
                   </p>
                 </div>
                 <p className="bg-primary text-white px-2.5 py-1.5 rounded-md text-xs font-semibold tabular-nums">
-                  Creator fee - {creatorFeeLabel}
+                  Creator payout - {creatorFeeLabel}
                 </p>
               </div>
               <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
@@ -396,7 +396,7 @@ function Compensation({ campaignData, errors = {}, register, setValue }) {
                 {campaignData.commission_percentage ? (
                   <div className="flex justify-stretch sm:justify-end">
                     <p className="w-full rounded-md bg-primary px-2.5 py-1.5 text-center text-xs font-semibold tabular-nums text-white sm:w-auto sm:text-left">
-                      Creator fee - {creatorFeeLabel}
+                      Creator payout - {creatorFeeLabel}
                     </p>
                   </div>
                 ) : null}

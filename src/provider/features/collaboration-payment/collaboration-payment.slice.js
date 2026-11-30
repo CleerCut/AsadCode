@@ -35,6 +35,7 @@ const initialState = {
   // Payment history
   getBrandPayments: makeRequestState(),
   getBrandBillingHistory: makeRequestState(),
+  quoteCommission: makeRequestState(),
   getCreatorPayments: makeRequestState(),
 
   // Creator Stripe Connect (payout method)
@@ -195,6 +196,21 @@ export const getBrandPayments = createAsyncThunk(
     } catch (error) {
       return thunkAPI.rejectWithValue(
         getSerializableError(error, "Failed to get brand payments")
+      );
+    }
+  }
+);
+
+export const quoteCommission = createAsyncThunk(
+  "collaborationPayment/quoteCommission",
+  async (payload, thunkAPI) => {
+    try {
+      const response = await collaborationPaymentService.quoteCommission(payload);
+      if (response.success) return response;
+      return thunkAPI.rejectWithValue(response);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        getSerializableError(error, "Failed to quote commission")
       );
     }
   }
@@ -425,6 +441,9 @@ const collaborationPaymentSlice = createSlice({
     resetGetBrandBillingHistory: (state) => {
       state.getBrandBillingHistory = makeRequestState();
     },
+    resetQuoteCommission: (state) => {
+      state.quoteCommission = makeRequestState();
+    },
     resetGetCreatorPayments: (state) => {
       state.getCreatorPayments = makeRequestState();
     },
@@ -536,6 +555,15 @@ const collaborationPaymentSlice = createSlice({
       )
       .addCase(getBrandPayments.rejected, (state, action) =>
         setRejected(state.getBrandPayments, action, "Failed to get brand payments")
+      );
+
+    builder
+      .addCase(quoteCommission.pending, (state) => setPending(state.quoteCommission))
+      .addCase(quoteCommission.fulfilled, (state, action) =>
+        setFulfilled(state.quoteCommission, action)
+      )
+      .addCase(quoteCommission.rejected, (state, action) =>
+        setRejected(state.quoteCommission, action, "Failed to quote commission")
       );
 
     builder

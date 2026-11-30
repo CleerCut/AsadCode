@@ -44,7 +44,7 @@ export default {
       ],
     },
     {
-      heading: "5. Creator Fees",
+      heading: "5. Creator Payouts",
       paragraphs: [
         "CleerCut does not charge Creators a platform commission. Creators receive the full campaign payment amount minus Stripe's standard payment processing fees, which vary by payment method and geographic region. These processing fees are deducted from Creator payouts.",
       ],

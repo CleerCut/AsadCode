@@ -222,10 +222,13 @@ function useCreatorSpendAnalysis({
           selectedCampaign?.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR;
         if (!selectedCampaign || !currentIsIndividual) {
           const firstCollaboration = collaborations[0];
+          const sourceCampaign = firstCollaboration.campaign || {};
           const syntheticCampaign = {
-            id: firstCollaboration.campaign_id || firstCollaboration.campaign?.id,
+            id: firstCollaboration.campaign_id || sourceCampaign.id,
             collaboration_type: COLLABORATION_TYPE.INDIVIDUAL_CREATOR,
             campaign_title: "Individual Collaboration",
+            campaign_type: sourceCampaign.campaign_type,
+            compensation_type: sourceCampaign.compensation_type,
             brand: firstCollaboration.brand,
             created_by: firstCollaboration.brand,
             invitation: firstCollaboration,

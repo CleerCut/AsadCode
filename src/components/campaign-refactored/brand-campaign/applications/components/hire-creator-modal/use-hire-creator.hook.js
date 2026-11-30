@@ -23,7 +23,8 @@ import {
   HIRE_EXCLUSIVITY_CLAUSE_OPTIONS,
   HIRE_USAGE_RIGHTS_OPTIONS,
 } from "@/common/constants/options.constant";
-import { checkHasPaymentMethod } from "@/provider/features/collaboration-payment/collaboration-payment.slice";
+import { checkHasPaymentMethod, quoteCommission } from "@/provider/features/collaboration-payment/collaboration-payment.slice";
+import { formatBillingAmount } from "@/common/utils/billing-history.util";
 
 const toEmptyableNumberInputValue = (raw) => {
   if (raw === "" || raw === null || raw === undefined) return "";
@@ -160,6 +161,7 @@ export default function useHireCreator({
 
   const hasPaymentMethod = hasPaymentMethodData?.hasPaymentMethod || false;
   const canFundCollaborations = hasPaymentMethodData?.canFundCollaborations ?? false;
+  const quoteState = useSelector((state) => state.collaborationPayment?.quoteCommission || {});
 
   const refreshPaymentStatus = useCallback(() => {
     dispatch(checkHasPaymentMethod());
@@ -214,6 +216,55 @@ export default function useHireCreator({
   const isCompensationTypeLocked =
     !isIndividual && campaignData?.campaign_type === CAMPAIGN_TYPE.AFFILIATE;
 
+  const offerCampaignType = (
+    isIndividual ? watchedValues.campaignType : campaignData?.campaign_type || ""
+  )
+    ?.toString?.()
+    .toUpperCase();
+  const offerCompensationType = (watchedValues.compensationType || "").toUpperCase();
+  const compensationAmount = parseFloat(watchedValues.totalCompensation);
+  const enteredCents = Number.isFinite(compensationAmount)
+    ? Math.round(compensationAmount * 100)
+    : 0;
+  const showChargeSummary =
+    show &&
+    offerCompensationType === COMPENSATION_TYPE.PAID &&
+    offerCampaignType !== CAMPAIGN_TYPE.GIFTED &&
+    offerCampaignType !== CAMPAIGN_TYPE.AFFILIATE &&
+    enteredCents > 0;
+  const quote = quoteState.data;
+  const quoteMatches =
+    showChargeSummary &&
+    quote &&
+    Math.abs(Number(quote.creatorAmountCents) - enteredCents) <= 1;
+
+  useEffect(() => {
+    if (!showChargeSummary) return undefined;
+    const handle = setTimeout(() => {
+      dispatch(
+        quoteCommission({
+          totalCompensation: compensationAmount,
+          compensationType: offerCompensationType,
+          ...(offerCampaignType ? { campaignType: offerCampaignType } : {}),
+        })
+      );
+    }, 350);
+    return () => clearTimeout(handle);
+  }, [showChargeSummary, compensationAmount, offerCompensationType, offerCampaignType, dispatch]);
+
+  const chargeSummary = quoteMatches
+    ? {
+        loading: false,
+        unavailable: false,
+        reason: quote.reason,
+        creatorLabel: formatBillingAmount(quote.creatorAmountCents, "usd"),
+        commissionLabel: formatBillingAmount(quote.commissionCents, "usd"),
+        totalLabel: formatBillingAmount(quote.grossAmountCents, "usd"),
+      }
+    : showChargeSummary
+      ? { loading: !quoteState.isError, unavailable: Boolean(quoteState.isError) }
+      : null;
+
   const applySharedOfferDefaults = useCallback(() => {
     const validateOpts = { shouldValidate: true };
     setValue("startDate", getTodayHtmlDateInputValue(), validateOpts);
@@ -255,8 +306,14 @@ export default function useHireCreator({
 
     if (isIndividual) {
       setValue("contentFormat", "");
-      setValue("compensationType", COMPENSATION_TYPE.PAID);
-      setValue("campaignType", "");
+      setValue(
+        "compensationType",
+        campaignData.compensation_type?.toUpperCase() || COMPENSATION_TYPE.PAID
+      );
+      setValue(
+        "campaignType",
+        campaignData.campaign_type?.toUpperCase?.() || ""
+      );
       setValue("contentGuidelines", "");
     } else {
       setValue("contentFormat", deliverablesToContentFormatString(campaignData.deliverables));
@@ -362,7 +419,12 @@ export default function useHireCreator({
     const compType = (watchedValues?.compensationType || "").toUpperCase();
     const campType = (
       isIndividual ? watchedValues?.campaignType : campaignData?.campaign_type
-    )?.toUpperCase?.();
+    )
+      ?.toString?.()
+      .toUpperCase?.();
+    if (compType === COMPENSATION_TYPE.PAID) {
+      return true;
+    }
     if (compType === COMPENSATION_TYPE.GIFTED_PRODUCT) {
       return false;
     }
@@ -508,5 +570,6 @@ export default function useHireCreator({
     refreshPaymentStatus,
     isAffiliateOffer,
     isCompensationTypeLocked,
+    chargeSummary,
   };
 }

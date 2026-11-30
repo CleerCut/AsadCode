@@ -168,6 +168,18 @@ const BrandBillingHistory = () => {
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 text-right align-top text-sm font-semibold tabular-nums text-gray-900 sm:px-4 sm:py-4 sm:text-base">
                         {row.amountLabel}
+                        {row.receiptLines?.length ? (
+                          <div className="mt-1 space-y-0.5">
+                            {row.receiptLines.map((line) => (
+                              <p
+                                key={line.label}
+                                className="text-[10px] font-normal text-gray-500 sm:text-xs"
+                              >
+                                {line.label} {line.amountLabel}
+                              </p>
+                            ))}
+                          </div>
+                        ) : null}
                       </td>
                       <td className="whitespace-nowrap px-3 py-3 align-top text-[10px] text-gray-600 sm:px-4 sm:py-4 sm:text-sm">
                         {row.paymentMethod || "—"}

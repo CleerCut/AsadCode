@@ -1,6 +1,7 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
 import CustomInput from "@/common/components/custom-input/custom-input.component";
 import SimpleSelect from "@/common/components/dropdowns/simple-select/simple-select";
+import { Skeleton } from "@/common/components/loader/skeleton-loader.component";
 import Modal from "@/common/components/modal/modal.component";
 import TextArea from "@/common/components/text-area/text-area.component";
 import { CAMPAIGN_TYPE, COMPENSATION_TYPE } from "@/common/constants/campaign.constant";
@@ -15,9 +16,20 @@ import {
   normalizeHireExclusivity,
   normalizeHireUsageRights,
 } from "@/common/utils/contract-terms.util";
-import { AlertCircle, RefreshCw } from "lucide-react";
+import { AlertCircle, CreditCard, FileText, Package, RefreshCw, Scale, ScrollText, Wallet } from "lucide-react";
 import ContractPreviewModal from "../contract-preview-modal/contract-preview-modal.component";
 import useHireCreator from "./use-hire-creator.hook";
+
+function SectionHeading({ icon: Icon, children }) {
+  return (
+    <h3 className="flex items-center gap-2.5 rounded-lg border border-gray-200 bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-900">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-gray-200 bg-white text-gray-700">
+        <Icon className="h-4 w-4" aria-hidden />
+      </span>
+      {children}
+    </h3>
+  );
+}
 
 export default function HireCreatorModal({
   show,
@@ -56,6 +68,7 @@ export default function HireCreatorModal({
     refreshPaymentStatus,
     isAffiliateOffer,
     isCompensationTypeLocked,
+    chargeSummary,
   } = useHireCreator({
     creatorData,
     campaignData,
@@ -88,8 +101,8 @@ export default function HireCreatorModal({
                 {isAffiliateOffer
                   ? "Add a card in Settings → Payments → Payment Methods before sending an Affiliate offer. Commission is charged later when sales settle."
                   : !hasPaymentMethod
-                    ? "Add a card before sending paid offers. No charge occurs when sending an offer — your card is charged when the creator accepts."
-                    : "Complete Stripe business onboarding under Payment Methods so escrow funding can run when a creator accepts."}
+                    ? "Add a card before sending paid offers. Your card is charged the creator payment plus CleerCut commission when you send the offer. Stripe holds the funds until the work is complete."
+                    : "Complete Stripe business onboarding under Payment Methods before sending paid offers. The charge runs when you send the offer, and Stripe holds the funds until the work is complete."}
               </p>
             </div>
             <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
@@ -123,13 +136,11 @@ export default function HireCreatorModal({
         </div>
       )}
 
-      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-4 sm:space-y-5">
+      <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-5">
         {/* General Information */}
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-gray-900 sm:text-base">
-            General Information
-          </h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+        <div className="space-y-3">
+          <SectionHeading icon={FileText}>General Information</SectionHeading>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <CustomInput
               label="Campaign Title"
               value={
@@ -152,9 +163,9 @@ export default function HireCreatorModal({
         </div>
 
         {/* Deliverables */}
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-gray-900 sm:text-base">Deliverables</h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+        <div className="space-y-3">
+          <SectionHeading icon={Package}>Deliverables</SectionHeading>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <CustomInput
               label="1st Draft Deadline (Optional)"
               type="date"
@@ -179,7 +190,7 @@ export default function HireCreatorModal({
               name="revisionsLimit"
             />
           </div>
-          <div className="mt-3 w-full sm:mt-4">
+          <div className="w-full">
             <TextArea
               label="Content Format(s)"
               register={register}
@@ -190,7 +201,7 @@ export default function HireCreatorModal({
             />
           </div>
           {isIndividualCollaboration && (
-            <div className="mt-3 w-full sm:mt-4">
+            <div className="w-full">
               <TextArea
                 label="Content Guidelines / Brief"
                 register={register}
@@ -204,16 +215,21 @@ export default function HireCreatorModal({
         </div>
 
         {/* Payment Terms */}
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-gray-900 sm:text-base">Payment Terms</h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+        <div className="space-y-3">
+          <SectionHeading icon={Wallet}>Payment Terms</SectionHeading>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {isIndividualCollaboration && (
               <div>
                 <SimpleSelect
                   label="Campaign Type"
                   options={CAMPAIGN_TYPE_OPTIONS}
-                  defaultValue={campaignTypeValue}
-                  onChange={(option) => setValue("campaignType", option.value)}
+                  value={campaignTypeValue}
+                  onChange={(option) =>
+                    setValue("campaignType", option?.value || "", {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
                   errors={errors}
                   name="campaignType"
                   isRequired={true}
@@ -224,8 +240,13 @@ export default function HireCreatorModal({
               <SimpleSelect
                 label="Compensation Type"
                 options={COMPENSATION_TYPE_OPTIONS}
-                defaultValue={watch?.compensationType || COMPENSATION_TYPE.PAID}
-                onChange={(option) => setValue("compensationType", option.value)}
+                value={watch?.compensationType || COMPENSATION_TYPE.PAID}
+                onChange={(option) =>
+                  setValue("compensationType", option?.value || COMPENSATION_TYPE.PAID, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
                 errors={errors}
                 name="compensationType"
                 isDisabled={isCompensationTypeLocked}
@@ -273,13 +294,13 @@ export default function HireCreatorModal({
             )}
           </div>
           {isAffiliateOffer && !isIndividualCollaboration ? (
-            <p className="mt-3 text-[10px] text-gray-600 sm:text-xs">
+            <p className="text-xs leading-5 text-gray-600">
               Shopper discount is fixed for the campaign. Commission rate can be adjusted for this
               creator before you send the offer.
             </p>
           ) : null}
           {isIndividualCollaboration && campaignTypeValue === CAMPAIGN_TYPE.UGC && (
-            <p className="mt-3 text-[10px] text-gray-600 sm:text-xs">
+            <p className="text-xs leading-5 text-gray-600">
               UGC: the creator timeline has two steps (recorded → draft delivery). They are not
               asked to submit a published post link.
             </p>
@@ -287,11 +308,9 @@ export default function HireCreatorModal({
         </div>
 
         {/* Legal & Compliance */}
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-gray-900 sm:text-base">
-            Legal & Compliance
-          </h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
+        <div className="space-y-3">
+          <SectionHeading icon={Scale}>Legal & Compliance</SectionHeading>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div>
               <SimpleSelect
                 label="Exclusivity Clause"
@@ -334,20 +353,16 @@ export default function HireCreatorModal({
         </div>
 
         {/* Additional Clause (Optional) */}
-        <div>
-          <h3 className="mb-2 text-sm font-semibold text-gray-900 sm:text-base">
-            Additional Clause (Optional)
-          </h3>
-          <div>
-            <CustomInput
-              label="Clause Title"
-              register={register}
-              name="additionalClauseTitle"
-              errors={errors}
-              placeholder="Enter clause title"
-            />
-          </div>
-          <div className="mt-3 w-full sm:mt-4">
+        <div className="space-y-3">
+          <SectionHeading icon={ScrollText}>Additional Clause (Optional)</SectionHeading>
+          <CustomInput
+            label="Clause Title"
+            register={register}
+            name="additionalClauseTitle"
+            errors={errors}
+            placeholder="Enter clause title"
+          />
+          <div className="space-y-1.5">
             <TextArea
               label="Clause Body"
               register={register}
@@ -355,11 +370,64 @@ export default function HireCreatorModal({
               errors={errors}
               placeholder="Enter clause body"
             />
+            <p className="text-right text-xs leading-5 text-gray-500">
+              {watch?.additionalClauseBody?.length || 0}/{2000} characters remaining
+            </p>
           </div>
-          <p className="flex justify-end text-[10px] text-gray-600 sm:text-xs">
-            {watch?.additionalClauseBody?.length || 0}/{2000} characters remaining
-          </p>
         </div>
+
+        {chargeSummary ? (
+          <div className="space-y-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3 sm:p-4">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-indigo-200 bg-white text-indigo-700">
+                <CreditCard className="h-4 w-4" aria-hidden />
+              </span>
+              <h3 className="text-sm font-semibold text-indigo-950">Charge when you send</h3>
+            </div>
+            {chargeSummary.loading ? (
+              <div className="space-y-2.5" aria-busy="true" aria-label="Calculating commission">
+                <div className="flex items-center justify-between gap-3">
+                  <Skeleton className="h-4 w-28" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <Skeleton className="h-4 w-36" />
+                  <Skeleton className="h-4 w-14" />
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-indigo-200 pt-2.5">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-4 w-20" />
+                </div>
+                <Skeleton className="h-3 w-4/5" />
+              </div>
+            ) : chargeSummary.unavailable ? (
+              <p className="text-xs leading-5 text-indigo-800">
+                Commission is calculated when you send the offer. The creator payment and CleerCut
+                commission are charged together, and Stripe holds the funds until the work is
+                complete.
+              </p>
+            ) : (
+              <div className="space-y-2.5 text-sm text-indigo-950">
+                <div className="flex items-center justify-between gap-3">
+                  <span>Creator payment</span>
+                  <span className="tabular-nums">{chargeSummary.creatorLabel}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <span>CleerCut commission</span>
+                  <span className="tabular-nums">{chargeSummary.commissionLabel}</span>
+                </div>
+                <div className="flex items-center justify-between gap-3 border-t border-indigo-200 pt-2.5 font-semibold">
+                  <span>Total charged now</span>
+                  <span className="tabular-nums">{chargeSummary.totalLabel}</span>
+                </div>
+                <div className="space-y-1.5 border-t border-indigo-200 pt-2.5 text-xs leading-5 text-indigo-800">
+                  <p>{chargeSummary.reason}</p>
+                  <p>Stripe holds this payment until the collaboration is complete.</p>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
 
         {/* Action Buttons */}
         <div className="flex flex-col gap-2 border-t border-gray-200 pt-4 sm:flex-row sm:justify-end sm:gap-3">

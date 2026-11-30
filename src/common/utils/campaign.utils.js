@@ -465,21 +465,29 @@ export const formatLanguageForDisplay = (language) => {
 };
 
 /**
- * Formats creator fee for display, showing "Negotiable" instead of $0 when appropriate
+ * Gifted campaigns have no cash payout. Show the product value instead of $0.
+ */
+export const formatGiftedCreatorPayout = (productValue) => {
+  const numericValue = Number(productValue);
+  if (!Number.isFinite(numericValue) || numericValue <= 0) return "Gifted";
+  const amount = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(numericValue);
+  return `Gifted (product value ${amount})`;
+};
+
+/**
+ * Formats creator payout for display, showing "Negotiable" instead of $0 when appropriate
  */
 export const formatCreatorFeeForDisplay = (campaign) => {
-  if (campaign.campaign_type === CAMPAIGN_TYPE.GIFTED) {
-    if (campaign.product_value) {
-      return `$${campaign.product_value}`;
-    }
-    return "Gifted Product";
-  }
-
   if (
-    campaign.compensation_type === COMPENSATION_TYPE.GIFTED_PRODUCT &&
-    campaign.product_value
+    campaign.campaign_type === CAMPAIGN_TYPE.GIFTED ||
+    campaign.compensation_type === COMPENSATION_TYPE.GIFTED_PRODUCT
   ) {
-    return `$${campaign.product_value}`;
+    return formatGiftedCreatorPayout(campaign.product_value);
   }
 
   if (campaign.creator_fixed_price && campaign.creator_fixed_price > 0) {

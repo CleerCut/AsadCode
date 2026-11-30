@@ -216,6 +216,7 @@ export default function useOnboarding() {
   useLayoutEffect(() => {
     if (!resolvedEmail) return;
     persistOnboardingEmail(resolvedEmail);
+    if (!isLoginVerified()) return;
     dispatch(getOnboardingStatus(resolvedEmail));
   }, [dispatch, resolvedEmail]);
 

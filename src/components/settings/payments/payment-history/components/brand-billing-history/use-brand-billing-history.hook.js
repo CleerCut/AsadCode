@@ -49,6 +49,12 @@ function useBrandBillingHistory() {
       ...row,
       dateParts: formatBillingDateParts(row.date),
       amountLabel: formatBillingAmount(row.amountCents, row.currency),
+      receiptLines: Array.isArray(row.receiptLines)
+        ? row.receiptLines.map((line) => ({
+            label: line.label,
+            amountLabel: formatBillingAmount(line.amountCents, row.currency),
+          }))
+        : [],
       typeClassName: getBillingTypeClassName(row.type),
       statusClassName: getBillingStatusClassName(row.status),
       showStatus: Boolean(

@@ -67,6 +67,14 @@ const getBrandBillingHistory = async () => {
   return response.data;
 };
 
+const quoteCommission = async (payload) => {
+  const response = await api({ "x-skip-toast": "true" }).post(
+    "/collaboration-payments/commission-quote",
+    payload
+  );
+  return response.data;
+};
+
 const getCreatorPayments = async () => {
   const response = await api().get("/collaboration-payments/creator/payments");
   return response.data;
@@ -141,6 +149,7 @@ const collaborationPaymentService = {
   // Payment history
   getBrandPayments,
   getBrandBillingHistory,
+  quoteCommission,
   getCreatorPayments,
 
   // Creator payouts
