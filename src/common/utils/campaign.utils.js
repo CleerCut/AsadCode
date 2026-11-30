@@ -187,6 +187,86 @@ export function requiresCollaborationPayment(source = {}) {
   return true;
 }
 
+function compensationTypeOf(source) {
+  if (!source || typeof source !== "object") return "";
+  return String(source.compensationType || source.compensation_type || "").toUpperCase();
+}
+
+/** Cash agreed with the creator. Product value and affiliate commission are not payments. */
+export function creatorCashPayoutAmount(creator = {}, campaign = {}) {
+  const contract = creator?.contract || {};
+  const resolved =
+    compensationTypeOf(contract) ||
+    compensationTypeOf(creator) ||
+    compensationTypeOf(campaign);
+  const campaignType = String(
+    contract.campaignType ||
+      contract.campaign_type ||
+      campaign?.campaign_type ||
+      campaign?.campaignType ||
+      ""
+  ).toUpperCase();
+
+  const raw =
+    contract.totalCompensation ??
+    contract.total_compensation ??
+    creator?.totalSpent ??
+    creator?.total_spent ??
+    0;
+  const amount = Number(raw);
+  const cash = Number.isFinite(amount) && amount > 0 ? amount : 0;
+
+  if (resolved === COMPENSATION_TYPE.PAID) return cash;
+  if (
+    resolved === COMPENSATION_TYPE.GIFTED_PRODUCT ||
+    resolved === COMPENSATION_TYPE.COMMISSION
+  ) {
+    return 0;
+  }
+  if (campaignType === CAMPAIGN_TYPE.GIFTED || campaignType === CAMPAIGN_TYPE.AFFILIATE) {
+    return 0;
+  }
+  return cash;
+}
+
+/** Budget Spent is only for campaigns that pay creators in money. */
+export function campaignShowsBudgetSpent(campaign = {}, creators = []) {
+  if (!campaign) return false;
+  const compensationType = compensationTypeOf(campaign);
+  const list = Array.isArray(creators) ? creators : [];
+  const hasCashCreator = list.some(
+    (creator) => creatorCashPayoutAmount(creator, campaign) > 0
+  );
+
+  if (compensationType === COMPENSATION_TYPE.PAID) return true;
+  if (
+    compensationType === COMPENSATION_TYPE.GIFTED_PRODUCT ||
+    compensationType === COMPENSATION_TYPE.COMMISSION
+  ) {
+    return hasCashCreator;
+  }
+
+  const campaignType = String(
+    campaign?.campaign_type || campaign?.campaignType || ""
+  ).toUpperCase();
+  if (campaignType === CAMPAIGN_TYPE.GIFTED || campaignType === CAMPAIGN_TYPE.AFFILIATE) {
+    return hasCashCreator;
+  }
+
+  if (list.length > 0 && !hasCashCreator) {
+    const markedNonCash = list.some((creator) => {
+      const type =
+        compensationTypeOf(creator?.contract || {}) || compensationTypeOf(creator);
+      return (
+        type === COMPENSATION_TYPE.GIFTED_PRODUCT || type === COMPENSATION_TYPE.COMMISSION
+      );
+    });
+    if (markedNonCash) return false;
+  }
+
+  return true;
+}
+
 export const sanitizeGuidelines = (list = []) =>
   (Array.isArray(list) ? list : [])
     .map((item) => (typeof item === "string" ? item.trim() : ""))

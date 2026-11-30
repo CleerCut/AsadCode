@@ -12,7 +12,7 @@ function PinnedInvitedSection({ pinnedCreators, renderCreatorCard, gridClass }) 
     <div className="mb-4">
       <ApplicationsSectionBanner label="Invited" sticky={false} />
       <div className={gridClass}>
-        {pinnedCreators.map((creator) => renderCreatorCard(creator))}
+        {pinnedCreators.map((creator, index) => renderCreatorCard(creator, index))}
       </div>
     </div>
   );

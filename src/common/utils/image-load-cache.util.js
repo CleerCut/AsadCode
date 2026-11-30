@@ -1,4 +1,4 @@
-const MAX_CONCURRENT_IMAGE_LOADS = 24;
+const MAX_CONCURRENT_IMAGE_LOADS = 8;
 
 const loadedImageUrls = new Set();
 let activeLoads = 0;
@@ -18,9 +18,7 @@ export function isImageUrlCached(url) {
 }
 
 export function markImageUrlCached(url) {
-  if (url) {
-    loadedImageUrls.add(url);
-  }
+  if (url) loadedImageUrls.add(url);
 }
 
 export function requestImageLoadSlot(url, { priority = false } = {}) {

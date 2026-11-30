@@ -279,6 +279,8 @@ export default function useHireCreator({
     const discount = campaignData?.customer_discount_percent;
     if (discount !== undefined && discount !== null && discount !== "") {
       setValue("customerDiscountPercent", String(discount), validateOpts);
+    } else if (!isIndividual) {
+      setValue("customerDiscountPercent", "0", validateOpts);
     } else {
       setValue("customerDiscountPercent", "", validateOpts);
     }
@@ -297,7 +299,7 @@ export default function useHireCreator({
       ) || "none",
       validateOpts
     );
-  }, [campaignData, setValue]);
+  }, [campaignData, isIndividual, setValue]);
 
   const initializeForm = useCallback(() => {
     if (!campaignData || !creatorData) return;

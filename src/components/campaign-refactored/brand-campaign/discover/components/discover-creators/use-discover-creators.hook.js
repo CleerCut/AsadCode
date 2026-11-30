@@ -8,7 +8,6 @@ import { BRAND_CAMPAIGN_TAB } from "@/common/constants/campaign.constant";
 import {
   DISCOVER_MIN_SEARCH_LENGTH,
   DISCOVER_PAGE_LIMIT,
-  DISCOVER_PREFETCH_ROWS,
   DISCOVER_SEARCH_DEBOUNCE_MS,
 } from "@/common/constants/discover.constant";
 import {
@@ -24,7 +23,6 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
   const scrollRefs = useRef({});
   const discoverFetchCompletedOnceRef = useRef(false);
   const discoverHadPendingRef = useRef(false);
-  const prefetchGuardRef = useRef(false);
   const dispatch = useDispatch();
   const router = useRouter();
   const discoverCreatorsState = useSelector((state) => state.users?.discoverCreators);
@@ -70,9 +68,11 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMoreCreators, setHasMoreCreators] = useState(false);
   const [totalCreatorsCount, setTotalCreatorsCount] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [listReady, setListReady] = useState(false);
   const queryParamsRef = useRef({});
-  const nextCursorRef = useRef(null);
   const currentPageRef = useRef(1);
+  const listRequestRef = useRef(0);
 
   const loading = discoverCreatorsState?.isLoading || false;
   const isReduxReady = !!discoverCreatorsState;
@@ -85,7 +85,7 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
     }
   }, [loading]);
 
-  const isDiscoverInitialLoading = loading && !discoverFetchCompletedOnceRef.current;
+  const isDiscoverInitialLoading = !listReady;
   const isDiscoverRefetching = loading && discoverFetchCompletedOnceRef.current && !isLoadingMore;
 
   const hasActiveFilters = useCallback(() => {
@@ -151,17 +151,24 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
   }, [filters, audienceFilters, debouncedSearchKeyword, selectedSort, selectedCategory]);
 
   const fetchCreators = useCallback(
-    async (params = {}, options = {}) => {
-      const { append = false, cursor = null } = options;
+    async (params = {}) => {
+      const requestId = ++listRequestRef.current;
       const requestedPage = Number(params.page) > 0 ? Number(params.page) : 1;
       const creatorParams = {
         ...params,
         page: requestedPage,
         limit: DISCOVER_PAGE_LIMIT,
-        ...(cursor ? { cursor } : {}),
       };
       const result = await dispatch(discoverCreators(creatorParams));
-      if (!discoverCreators.fulfilled.match(result)) return;
+      if (requestId !== listRequestRef.current) return;
+      if (!discoverCreators.fulfilled.match(result)) {
+        setCreators([]);
+        setNicheCategories([]);
+        setHasMoreCreators(false);
+        setTotalCreatorsCount(0);
+        setListReady(true);
+        return;
+      }
 
       const payload = result.payload || {};
       const items = Array.isArray(payload.items)
@@ -187,46 +194,26 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
       );
 
       const nextCursor = payload.nextCursor ?? null;
-      nextCursorRef.current = nextCursor;
       const totalHint = Number(payload.totalHint ?? payload.total);
-      if (Number.isFinite(totalHint) && totalHint > 0) {
-        setTotalCreatorsCount(totalHint);
-      }
+      const hasMore = Boolean(nextCursor);
 
       queryParamsRef.current = { ...params, page: undefined };
       currentPageRef.current = requestedPage;
-      prefetchGuardRef.current = false;
+      setCurrentPage(requestedPage);
+      setCreators(mappedCreators);
+      setNicheCategories(groupCreatorsByNiche(mappedCreators));
+      setListReady(true);
+      setHasMoreCreators(hasMore);
 
-      setCreators((prevCreators) => {
-        const nextCreators = append
-          ? [...prevCreators, ...mappedCreators].filter(
-              (creator, index, arr) => index === arr.findIndex((item) => item.id === creator.id)
-            )
-          : mappedCreators;
-        const resolvedTotal =
-          Number.isFinite(totalHint) && totalHint > 0
-            ? Math.max(totalHint, nextCreators.length)
-            : Math.max(
-                nextCreators.length +
-                  (nextCursor || mappedCreators.length >= DISCOVER_PAGE_LIMIT
-                    ? DISCOVER_PAGE_LIMIT
-                    : 0),
-                nextCreators.length
-              );
-        // Trust cursor from API; lock total when the last page arrives.
-        const hasMore = Boolean(nextCursor);
-        setHasMoreCreators(hasMore);
-        setNicheCategories(groupCreatorsByNiche(nextCreators));
-        if (!nextCursor) {
-          setTotalCreatorsCount(nextCreators.length);
-        } else if (Number.isFinite(totalHint) && totalHint > 0) {
-          setTotalCreatorsCount(Math.max(totalHint, nextCreators.length));
-        } else {
-          setTotalCreatorsCount(resolvedTotal);
-        }
-
-        return nextCreators;
-      });
+      if (Number.isFinite(totalHint) && totalHint > 0 && requestedPage === 1) {
+        setTotalCreatorsCount(totalHint);
+      } else if (!hasMore) {
+        setTotalCreatorsCount((requestedPage - 1) * DISCOVER_PAGE_LIMIT + mappedCreators.length);
+      } else {
+        setTotalCreatorsCount((previousTotal) =>
+          Math.max(previousTotal, requestedPage * DISCOVER_PAGE_LIMIT + 1)
+        );
+      }
     },
     [dispatch]
   );
@@ -336,7 +323,6 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
       category.nicheKey || category.name.toLowerCase().replace("top in ", "").trim();
     setSelectedCategory({ ...category, nicheKey: categoryNiche });
     setFilteredCreators(category.creators || []);
-    nextCursorRef.current = null;
   }, []);
 
   const handleBackToDiscover = useCallback((setSelectedShortlist) => {
@@ -428,36 +414,27 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
     setShowFilterModal(false);
   }, []);
 
-  const handleLoadMore = useCallback(async () => {
-    if (loading || isLoadingMore || !hasMoreCreators) return;
-    setIsLoadingMore(true);
-    await fetchCreators(
-      {
+  const handlePageChange = useCallback(
+    async (page) => {
+      const nextPage = Number(page);
+      if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage === currentPageRef.current) return false;
+      if (loading || isLoadingMore) return false;
+      setIsLoadingMore(true);
+      await fetchCreators({
         ...queryParamsRef.current,
-        page: currentPageRef.current + 1,
-      },
-      { append: true, cursor: nextCursorRef.current || undefined }
-    );
-    setIsLoadingMore(false);
-  }, [loading, isLoadingMore, hasMoreCreators, fetchCreators]);
-
-  const handleGridRangeChanged = useCallback(
-    (range, totalCount) => {
-      if (!hasMoreCreators || isLoadingMore || loading || prefetchGuardRef.current) return;
-      const remaining = totalCount - (range?.endIndex ?? 0);
-      if (remaining <= DISCOVER_PREFETCH_ROWS) {
-        prefetchGuardRef.current = true;
-        handleLoadMore();
-      }
+        page: nextPage,
+      });
+      setIsLoadingMore(false);
+      return true;
     },
-    [hasMoreCreators, isLoadingMore, loading, handleLoadMore]
+    [loading, isLoadingMore, fetchCreators]
   );
 
   useEffect(() => {
     if (!isReduxReady || showFilterModal) return;
 
-    nextCursorRef.current = null;
     currentPageRef.current = 1;
+    setCurrentPage(1);
     fetchCreators({ ...buildQueryParams(), page: 1 });
   }, [
     isReduxReady,
@@ -490,6 +467,7 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
     isLoadingMore,
     hasMoreCreators,
     totalCreatorsCount,
+    currentPage,
     filters,
     setFilters,
     audienceFilters,
@@ -527,8 +505,7 @@ export default function useDiscoverCreators({ onInviteSent } = {}) {
     handleInviteSent,
     handleSearchChange,
     handleApplyFilters,
-    handleLoadMore,
-    handleGridRangeChanged,
+    handlePageChange,
     resetSearch,
   };
 }

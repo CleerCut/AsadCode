@@ -30,6 +30,7 @@ const initialState = {
   disconnectSocialAccount: { ...generalState },
   adminGetConnectedAccounts: { ...generalState },
   adminRemoveConnectedAccount: { ...generalState },
+  getAdminUserDetails: { ...generalState },
   adminDeleteUser: { ...generalState },
   requestEmailChange: { ...generalState },
   verifyEmailChange: { ...generalState },
@@ -291,6 +292,21 @@ export const adminRemoveConnectedAccount = createAsyncThunk(
   }
 );
 
+export const adminGetUserDetails = createAsyncThunk(
+  "users/adminGetUserDetails",
+  async (userId, thunkAPI) => {
+    try {
+      const response = await usersService.adminGetUserDetails(userId);
+      if (response.success) return response.data;
+      return thunkAPI.rejectWithValue(response);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(
+        getSerializableErrorMessage(error, "Failed to load user details")
+      );
+    }
+  }
+);
+
 export const adminDeleteUser = createAsyncThunk(
   "users/adminDeleteUser",
   async (userId, thunkAPI) => {
@@ -359,6 +375,7 @@ export const usersSlice = createSlice({
       state.addUserToWaitlist = { ...generalState };
       state.adminGetConnectedAccounts = { ...generalState };
       state.adminRemoveConnectedAccount = { ...generalState };
+      state.getAdminUserDetails = { ...generalState };
       state.adminDeleteUser = { ...generalState };
       state.requestEmailChange = { ...generalState };
       state.verifyEmailChange = { ...generalState };
@@ -731,6 +748,36 @@ export const usersSlice = createSlice({
         state.adminRemoveConnectedAccount.isLoading = false;
         state.adminRemoveConnectedAccount.isError = true;
         state.adminRemoveConnectedAccount.message = action.payload;
+      })
+      .addCase(adminGetUserDetails.pending, (state) => {
+        if (!state.getAdminUserDetails) {
+          state.getAdminUserDetails = { ...generalState };
+        }
+        state.getAdminUserDetails.isLoading = true;
+        state.getAdminUserDetails.isError = false;
+        state.getAdminUserDetails.isSuccess = false;
+        state.getAdminUserDetails.message = "";
+        state.getAdminUserDetails.data = null;
+      })
+      .addCase(adminGetUserDetails.fulfilled, (state, action) => {
+        if (!state.getAdminUserDetails) {
+          state.getAdminUserDetails = { ...generalState };
+        }
+        state.getAdminUserDetails.isLoading = false;
+        state.getAdminUserDetails.isSuccess = true;
+        state.getAdminUserDetails.data = action.payload;
+      })
+      .addCase(adminGetUserDetails.rejected, (state, action) => {
+        if (!state.getAdminUserDetails) {
+          state.getAdminUserDetails = { ...generalState };
+        }
+        state.getAdminUserDetails.isLoading = false;
+        state.getAdminUserDetails.isError = true;
+        state.getAdminUserDetails.data = null;
+        state.getAdminUserDetails.message =
+          typeof action.payload === "string"
+            ? action.payload
+            : getSerializableErrorMessage(action.payload, "Failed to load user details");
       })
       .addCase(adminDeleteUser.pending, (state) => {
         if (!state.adminDeleteUser) {

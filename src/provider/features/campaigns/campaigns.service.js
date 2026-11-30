@@ -79,8 +79,8 @@ const getCampaignStats = async () => {
 };
 
 // Apply to campaign
-const applyToCampaign = async (campaignId, pitch) => {
-  const response = await api().post(`/campaigns/${campaignId}/apply`, { pitch });
+const applyToCampaign = async (campaignId, payload) => {
+  const response = await api().post(`/campaigns/${campaignId}/apply`, payload);
   return response.data;
 };
 

@@ -15,8 +15,10 @@ const getCreatorInvitations = async () => {
   return response.data;
 };
 
-const getBrandIndividualCollaborations = async () => {
-  const response = await api().get("/invitations/brand/individual-collaborations");
+const getBrandIndividualCollaborations = async (params = {}) => {
+  const response = await api().get("/invitations/brand/individual-collaborations", {
+    params,
+  });
   return response.data;
 };
 

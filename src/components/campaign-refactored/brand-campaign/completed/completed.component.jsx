@@ -2,11 +2,12 @@ import { useEffect } from "react";
 import { ChevronLeft, Users } from "lucide-react";
 import { useCampaignTabBarMobileSlot } from "@/components/campaign-refactored/campaign-tab-bar-mobile-slot.context";
 import CampaignOverview from "./components/campaign-overview/campaign-overview.component";
-import CreatorSpendAnalysis from "./components/creator-spend-analysis/creator-spend-analysis.component";
+import CreatorSpendAnalysis, {
+  CreatorAnalysisPaneSkeleton,
+} from "./components/creator-spend-analysis/creator-spend-analysis.component";
 import CampaignBoard from "@/components/campaign-refactored/brand-campaign/active/components/campaign-board/campaign-board.component";
 import DeliverablesProgress from "./components/deliverables-progress/deliverables-progress.component";
 import LeftPaneSkeleton from "@/common/components/brand-campaign-panes-skeleton/left-pane-skeleton.component";
-import MiddlePaneSkeleton from "@/common/components/brand-campaign-panes-skeleton/middle-pane-skeleton.component";
 import RightPaneSkeleton from "@/components/campaign-refactored/shared/right-pane-skeleton/right-pane-skeleton.component";
 import NotFound from "@/common/components/not-found/not-found.component";
 import useCompleted from "./use-completed.hook";
@@ -150,7 +151,7 @@ export default function BrandCompleted() {
     return (
       <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <LeftPaneSkeleton />
-        <MiddlePaneSkeleton />
+        <CreatorAnalysisPaneSkeleton />
         <RightPaneSkeleton layout="fluid" />
       </div>
     );
@@ -224,7 +225,7 @@ export default function BrandCompleted() {
           awaiting={paneAwaiting}
           showEmpty={paneEmpty}
           emptyDescription={emptyCampaignCopy}
-          loadingSkeleton={<MiddlePaneSkeleton embedded />}
+          loadingSkeleton={<CreatorAnalysisPaneSkeleton />}
         >
           <CreatorSpendAnalysis
             selectedCampaign={selectedCampaign}

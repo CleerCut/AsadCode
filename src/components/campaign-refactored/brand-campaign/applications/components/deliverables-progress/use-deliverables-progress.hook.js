@@ -47,6 +47,9 @@ const useDeliverablesProgress = (selectedCreator, isIndividualCreator) => {
         rating: parseFloat(profile?.rating) || 0,
         appliedDate: appliedDate ? new Date(appliedDate).toLocaleDateString() : "",
         pitch: selectedCreator.custom_message || selectedCreator.pitch || "",
+        questionAnswers: Array.isArray(selectedCreator.question_answers)
+          ? selectedCreator.question_answers
+          : [],
         status: selectedCreator.status || "PENDING",
         profile: profile,
         bio: profile?.bio || "",

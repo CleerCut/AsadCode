@@ -29,6 +29,7 @@ const emptyShippingAddress = () => ({
   zipCode: "",
   country: "",
   country_code: "",
+  mobile: "",
 });
 
 export default function usePreferredCollaborationType() {

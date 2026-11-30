@@ -13,6 +13,7 @@ export default function CampaignOverview({ onCampaignSelect, onToggleChange }) {
     showMultiCreatorUI,
     selectedCampaign,
     budgetData,
+    showBudgetSpent,
     formatCurrency,
     isLoading,
     budgetStatsLoading,
@@ -93,7 +94,7 @@ export default function CampaignOverview({ onCampaignSelect, onToggleChange }) {
       {hasOverviewScrollContent && (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-0.5">
-            {showMultiCreatorUI && (budgetStatsLoading || hasData) && (
+            {showMultiCreatorUI && showBudgetSpent && (budgetStatsLoading || hasData) && (
               <>
                 <hr className="border-gray-200" />
 

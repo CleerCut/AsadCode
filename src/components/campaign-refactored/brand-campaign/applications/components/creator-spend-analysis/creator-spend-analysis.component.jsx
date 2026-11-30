@@ -11,12 +11,14 @@ import { CREATOR_CARD_GRID_GAP_CLASS } from "@/common/constants/creator-card-lay
 import { isDemoCampaign } from "@/common/utils/demo-campaign.util";
 import { formatDateOrNA, getTodayHtmlDateInputValue } from "@/common/utils/date.utils";
 import FilterModal from "@/components/campaign-refactored/brand-campaign/discover/components/discover-creators/components/filter-modal/filter-modal.component";
+import DiscoverPagination from "@/components/campaign-refactored/brand-campaign/discover/components/discover-creators/components/discover-pagination/discover-pagination.component";
 import CreatorCard from "@/components/campaign-refactored/creator-card/creator-card.component";
 import ApplicationsSubtabToggle from "../applications-subtab-toggle/applications-subtab-toggle.component";
 import AppliedCreatorsSection from "../applied-creators-section/applied-creators-section.component";
 import PinnedInvitedSection from "../pinned-invited-section/pinned-invited-section.component";
 import { Menu, MenuItem } from "@mui/material";
 import { EllipsisVertical, Filter, LayoutGrid, List, Loader2 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import useCreatorSpendAnalysis from "./use-creator-spend-analysis.hook";
 
 const GRID_CLASS = `mb-8 grid grid-cols-1 justify-items-stretch ${CREATOR_CARD_GRID_GAP_CLASS} sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4`;
@@ -38,6 +40,10 @@ const CreatorSpendAnalysis = ({
   onApplicationsSubTabChange,
   subTabCounts,
   displayCreators,
+  currentPage = 1,
+  creatorsTotal = 0,
+  hasNextCreatorsPage = false,
+  onPageChange,
   onOpenBoard,
 }) => {
   const {
@@ -121,12 +127,21 @@ const CreatorSpendAnalysis = ({
     displayCreators,
   });
 
+  const listRef = useRef(null);
+  const previousPageRef = useRef(currentPage);
+
+  useEffect(() => {
+    if (previousPageRef.current === currentPage) return;
+    previousPageRef.current = currentPage;
+    listRef.current?.scrollTo({ top: 0 });
+  }, [currentPage]);
+
   const leftContentLoading =
     campaignsLoading ||
     isSwitchingMode ||
     (selectedCampaign && (appliedCreatorsLoading || individualCollaborationsLoading));
 
-  const renderCreatorCard = (sourceRow) => {
+  const renderCreatorCard = (sourceRow, index = 0) => {
     const mapped = mapCreatorForCard(sourceRow);
     const rowKey = sourceRow.id || sourceRow.creator?.id || mapped.id;
 
@@ -143,6 +158,7 @@ const CreatorSpendAnalysis = ({
           onRemoveFromShortlist={() => {}}
           onInviteClick={() => {}}
           inertSocialLinks={isDemoCampaign(selectedCampaign)}
+          prioritizeImages={index < 8}
         />
       </div>
     );
@@ -272,15 +288,21 @@ const CreatorSpendAnalysis = ({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-4 relative z-0">
-        {leftContentLoading ? (
+      <div
+        ref={listRef}
+        className="relative z-0 min-h-0 flex-1 overflow-y-auto overflow-anchor-none overscroll-contain p-2.5 sm:p-4"
+      >
+        {leftContentLoading &&
+        (isIndividualCampaign
+          ? pinnedIndividualCreators.length + unpinnedIndividualCreators.length === 0
+          : sortedAppliedCreators.length === 0) ? (
           <SkeletonCardGrid count={8} gridClass={GRID_CLASS} />
         ) : selectedCampaign ? (
           <>
             {isIndividualCampaign ? (
               <div className="mb-4 rounded-lg border bg-white p-3 sm:mb-6 sm:p-4">
                 <h2 className="text-[10px] font-semibold leading-snug text-gray-900 sm:text-sm">
-                  {`${Array.isArray(individualCollaborations) ? individualCollaborations.length : 0} individual collaboration${Array.isArray(individualCollaborations) && individualCollaborations.length === 1 ? "" : "s"}`}
+                  {`${creatorsTotal} individual collaboration${creatorsTotal === 1 ? "" : "s"}`}
                 </h2>
               </div>
             ) : null}
@@ -360,6 +382,20 @@ const CreatorSpendAnalysis = ({
             />
           </div>
         )}
+        {selectedCampaign ? (
+          <DiscoverPagination
+            currentPage={currentPage}
+            totalCount={creatorsTotal}
+            shownCount={
+              isIndividualCampaign
+                ? pinnedIndividualCreators.length + unpinnedIndividualCreators.length
+                : pinnedAppliedCreators.length + unpinnedAppliedCreators.length
+            }
+            hasNext={hasNextCreatorsPage}
+            isBusy={leftContentLoading}
+            onPageChange={onPageChange}
+          />
+        ) : null}
       </div>
 
       <FilterModal

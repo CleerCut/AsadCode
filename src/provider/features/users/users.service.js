@@ -166,6 +166,11 @@ const adminRemoveConnectedAccount = async (accountId) => {
   return response.data;
 };
 
+const adminGetUserDetails = async (userId) => {
+  const response = await api().get(`/user/admin/users/${userId}`);
+  return response.data;
+};
+
 const adminDeleteUser = async (userId) => {
   const response = await api().delete(`/user/admin/users/${userId}`);
   return response.data;
@@ -191,6 +196,7 @@ const usersService = {
   disconnectSocialAccount,
   adminGetConnectedAccounts,
   adminRemoveConnectedAccount,
+  adminGetUserDetails,
   adminDeleteUser,
 };
 

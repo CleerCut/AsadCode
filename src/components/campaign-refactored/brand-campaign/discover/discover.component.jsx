@@ -70,7 +70,7 @@ export default function BrandDiscover() {
   const closeShortlistDrawer = () => setShortlistMenuOpen(false);
 
   return (
-    <div className="relative flex w-full flex-1 min-h-0 flex-col overflow-hidden bg-white md:flex-row">
+    <div className="relative flex w-full flex-1 flex-col bg-white md:flex-row md:items-start">
       {shortlistMenuOpen ? (
         <div
           className="fixed inset-0 z-[100] bg-black/40 md:hidden"
@@ -80,7 +80,7 @@ export default function BrandDiscover() {
       ) : null}
 
       <div
-        className={`flex shrink-0 flex-col overflow-hidden border-gray-200 bg-gradient-to-b from-gray-50 to-white transition-transform duration-300 ease-out md:relative md:z-0 md:h-auto md:w-72 md:translate-x-0 md:border-r max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-[110] max-md:h-dvh max-md:w-[min(100vw,20rem)] max-md:max-w-sm max-md:border-r max-md:shadow-2xl ${
+        className={`sticky top-0 z-20 flex h-[calc(100dvh-3.5rem)] shrink-0 flex-col self-start overflow-hidden border-gray-200 bg-gradient-to-b from-gray-50 to-white md:w-72 md:border-r max-md:fixed max-md:inset-y-0 max-md:left-0 max-md:z-[110] max-md:h-dvh max-md:w-[min(100vw,20rem)] max-md:max-w-sm max-md:border-r max-md:shadow-2xl ${
           shortlistMenuOpen
             ? "max-md:translate-x-0"
             : "max-md:pointer-events-none max-md:-translate-x-full"
@@ -100,7 +100,7 @@ export default function BrandDiscover() {
         />
       </div>
 
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col">
         <DiscoverCreators
           selectedShortlist={selectedShortlist}
           setSelectedShortlist={setSelectedShortlist}

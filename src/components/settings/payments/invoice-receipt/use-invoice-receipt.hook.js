@@ -1,3 +1,4 @@
+import { creatorPayoutReceipt } from "@/common/utils/creator-payout-receipt.util";
 import { isCreatorMode } from "@/common/utils/users.util";
 import {
   getBrandPayments,
@@ -94,8 +95,14 @@ function mapApiPaymentToRow(payment, isBrand) {
   );
 
   const counterparty = isBrand ? creatorDisplay : brandDisplay;
+  const receipt = isBrand ? null : creatorPayoutReceipt(payment);
   const cents = Number(payment.gross_amount_cents ?? 0);
-  const amount = Number.isFinite(cents) ? Math.round(cents) / 100 : 0;
+  const amount = receipt
+    ? receipt.agreedCents / 100
+    : Number.isFinite(cents)
+      ? Math.round(cents) / 100
+      : 0;
+  const receiptLines = receipt?.exact ? receipt.lines : [];
 
   const docType = rowDocumentType(isBrand, payment);
   const status = rowDisplayStatus(isBrand, payment);
@@ -117,12 +124,29 @@ function mapApiPaymentToRow(payment, isBrand) {
     dueDate,
     paidDate,
     collaborationId: payment.collaboration_id,
+    receiptLines,
     raw: payment,
   };
 }
 
+function receiptLineAmount(row, label) {
+  const line = (row.receiptLines || []).find((item) => item.label === label);
+  return line ? line.amountLabel : "";
+}
+
 function rowsToCsv(rows) {
-  const header = ["Document", "Type", "Campaign", "Counterparty", "Amount (USD)", "Status", "Issue date"];
+  const header = [
+    "Document",
+    "Type",
+    "Campaign",
+    "Counterparty",
+    "Amount (USD)",
+    "Agreed payout",
+    "Stripe processing fee",
+    "Amount received",
+    "Status",
+    "Issue date",
+  ];
   const lines = [header.join(",")];
   for (const r of rows) {
     const cells = [
@@ -131,6 +155,9 @@ function rowsToCsv(rows) {
       `"${String(r.campaign).replace(/"/g, '""')}"`,
       `"${String(r.counterparty).replace(/"/g, '""')}"`,
       r.amount,
+      `"${receiptLineAmount(r, "Agreed payout")}"`,
+      `"${receiptLineAmount(r, "Stripe processing fee")}"`,
+      `"${receiptLineAmount(r, "Amount received")}"`,
       r.status,
       r.issueDate ? new Date(r.issueDate).toISOString().slice(0, 10) : "",
     ];
@@ -262,8 +289,13 @@ function useInvoiceReceipt() {
       }
       if (actionKey === "email") {
         const subject = encodeURIComponent(`CleerCut: ${row.documentLabel}`);
+        const receiptText = (row.receiptLines || [])
+          .map((line) => `${line.label}: ${line.amountLabel}`)
+          .join("\n");
         const body = encodeURIComponent(
-          `Campaign: ${row.campaign}\nAmount: $${row.amount}\nStatus: ${row.status}`
+          `Campaign: ${row.campaign}\n${
+            receiptText || `Amount: $${row.amount}`
+          }\nStatus: ${row.status}`
         );
         window.open(`mailto:?subject=${subject}&body=${body}`, "_blank", "noopener,noreferrer");
       }
@@ -345,9 +377,20 @@ function useInvoiceReceipt() {
           <div className="text-sm text-gray-500">{row.counterparty}</div>
         </div>
       ),
-      amount: (value) => (
-        <div className="text-sm font-semibold text-gray-900">
-          ${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+      amount: (value, row) => (
+        <div>
+          <div className="text-sm font-semibold text-gray-900">
+            ${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
+          {row.receiptLines?.length ? (
+            <div className="mt-1 space-y-0.5">
+              {row.receiptLines.map((line) => (
+                <p key={line.label} className="text-[10px] font-normal text-gray-500 sm:text-xs">
+                  {line.label} {line.amountLabel}
+                </p>
+              ))}
+            </div>
+          ) : null}
         </div>
       ),
       status: (value) => (

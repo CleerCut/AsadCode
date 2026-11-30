@@ -210,6 +210,20 @@ const DeliverablesProgress = ({
           </div>
         </>
 
+        {creatorData?.questionAnswers?.length ? (
+          <div className="bg-white border rounded-lg p-3">
+            <h3 className="text-sm font-bold text-gray-800 mb-2">Application answers</h3>
+            <div className="space-y-2">
+              {creatorData.questionAnswers.map((item) => (
+                <div key={item.question} className="border rounded p-2">
+                  <p className="text-[11px] text-gray-500">{item.question}</p>
+                  <p className="text-sm text-gray-900">{item.answer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {creatorProfileId && <CollaborationHistory creatorProfileId={creatorProfileId} />}
       </div>
     </div>

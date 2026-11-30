@@ -16,6 +16,7 @@ const initialState = {
   },
   getBrandIndividualCollaborations: {
     data: null,
+    pagination: null,
     isLoading: false,
     isSuccess: false,
     isError: false,
@@ -74,7 +75,11 @@ export const getBrandIndividualCollaborations = createAsyncThunk(
   "invitation/getBrandIndividualCollaborations",
   async (arg = {}, thunkAPI) => {
     try {
-      const response = await invitationService.getBrandIndividualCollaborations();
+      const params = {};
+      if (arg?.page) params.page = arg.page;
+      if (arg?.limit) params.limit = arg.limit;
+      if (arg?.sort) params.sort = arg.sort;
+      const response = await invitationService.getBrandIndividualCollaborations(params);
       if (response.success) return response;
       return thunkAPI.rejectWithValue(response);
     } catch (error) {
@@ -197,9 +202,16 @@ const invitationSlice = createSlice({
         state.getBrandIndividualCollaborations.isError = false;
       })
       .addCase(getBrandIndividualCollaborations.fulfilled, (state, action) => {
+        const body = action.payload?.data;
+        const isPage = body && Array.isArray(body.items);
         state.getBrandIndividualCollaborations.isLoading = false;
         state.getBrandIndividualCollaborations.isSuccess = true;
-        state.getBrandIndividualCollaborations.data = action.payload;
+        state.getBrandIndividualCollaborations.data = isPage
+          ? { ...action.payload, data: body.items }
+          : action.payload;
+        state.getBrandIndividualCollaborations.pagination = isPage
+          ? { total: body.total, page: body.page, limit: body.limit }
+          : null;
       })
       .addCase(getBrandIndividualCollaborations.rejected, (state, action) => {
         if (action.meta.arg?.silent) return;

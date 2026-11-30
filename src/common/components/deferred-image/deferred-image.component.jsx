@@ -18,7 +18,7 @@ function DeferredImage({
   } = useDeferredImage({ src, rootMargin, priority });
 
   return (
-    <div ref={containerRef} className={`relative h-full w-full overflow-hidden ${className}`}>
+    <div ref={containerRef} className={`relative h-full w-full min-h-0 overflow-hidden ${className}`}>
       {showPlaceholder ? (
         <div className={`absolute inset-0 ${placeholderClassName}`} aria-hidden />
       ) : null}
@@ -28,11 +28,11 @@ function DeferredImage({
           src={imageSrc}
           alt={alt}
           decoding="async"
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : "auto"}
+          loading="eager"
+          fetchPriority={priority ? "high" : "low"}
           onLoad={handleLoad}
           onError={handleError}
-          className="relative z-[1] h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full max-h-full object-cover"
         />
       ) : null}
     </div>

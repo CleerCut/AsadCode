@@ -1,9 +1,6 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import {
-  filterCampaigns,
-  applyToCampaign,
-} from "@/provider/features/campaigns/campaigns.slice";
+import { filterCampaigns } from "@/provider/features/campaigns/campaigns.slice";
 import { formatDate } from "@/common/utils/date.utils";
 import {
   getCompensationType,
@@ -47,13 +44,10 @@ export function useCampaignFeed({ getAdvancedFilters } = {}) {
   const { data: filteredCampaignsData, isLoading: filteredCampaignsLoading } = useSelector(
     (state) => state.campaigns.filterCampaigns
   );
-  const { isLoading: isApplying } = useSelector((state) => state.campaigns.applyToCampaign);
-
   const [showFullBrief, setShowFullBrief] = useState(false);
   const [briefCampaign, setBriefCampaign] = useState(null);
   const [showApplication, setShowApplication] = useState(false);
   const [applicationCampaign, setApplicationCampaign] = useState(null);
-  const [applicationPitch, setApplicationPitch] = useState("");
   const [sortBy, setSortBy] = useState("latest");
   const [selectedNiche, setSelectedNiche] = useState("all");
   const [campaignItems, setCampaignItems] = useState([]);
@@ -255,32 +249,12 @@ export function useCampaignFeed({ getAdvancedFilters } = {}) {
   const closeApplication = useCallback(() => {
     setShowApplication(false);
     setApplicationCampaign(null);
-    setApplicationPitch("");
   }, []);
 
-  const handleApply = useCallback(() => {
-    if (!applicationCampaign) return;
-
-    dispatch(
-      applyToCampaign({
-        campaignId: applicationCampaign.id,
-        pitch: applicationPitch.trim(),
-      })
-    )
-      .then((result) => {
-        if (!applyToCampaign.fulfilled.match(result)) return;
-        closeApplication();
-        fetchCampaigns({ page: 1, append: false, niche: selectedNiche, sort: sortBy });
-      });
-  }, [
-    applicationCampaign,
-    applicationPitch,
-    closeApplication,
-    dispatch,
-    selectedNiche,
-    sortBy,
-    fetchCampaigns,
-  ]);
+  const handleApplied = useCallback(() => {
+    closeApplication();
+    fetchCampaigns({ page: 1, append: false, niche: selectedNiche, sort: sortBy });
+  }, [closeApplication, fetchCampaigns, selectedNiche, sortBy]);
 
   return {
     campaigns: transformedCampaigns,
@@ -298,14 +272,11 @@ export function useCampaignFeed({ getAdvancedFilters } = {}) {
     briefCampaign,
     showApplication,
     applicationCampaign,
-    applicationPitch,
-    setApplicationPitch,
     handleOpenBrief,
     handleOpenApplication,
     closeBrief,
     closeApplication,
-    handleApply,
-    isApplying,
+    handleApplied,
     filteredCampaignsData,
     handleLoadMore,
     refetchWithFilters,

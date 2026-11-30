@@ -1,3 +1,5 @@
+import { formatGiftedCreatorPayout } from "./campaign.utils";
+
 /**
  * Normalize campaign or UI duration values into hire-form contract values.
  * Campaign wizard stores "3 months"; hire form / API mapper use "3" → "3_months".
@@ -76,4 +78,41 @@ export function formatExclusivityForDisplay(raw) {
   const normalized = normalizeHireExclusivity(raw);
   if (!normalized || normalized === "none") return "None";
   return `${normalized} months`;
+}
+
+const CREATOR_PAYOUT_FEE_CLAUSE =
+  "The Creator Payout of {{Compensation}} is the amount agreed between the Client and the Creator. Stripe’s standard payment processing fees are deducted from Creator payouts and vary based on payment method and geographic region, as set out in CleerCut’s Escrow and Payment Terms.";
+
+/** Dollar, gifted, or affiliate figure that fills {{Compensation}} in the contract clause. */
+export function formatContractCompensationLabel(contractData = {}, campaignData = {}) {
+  const compensationType = String(
+    contractData.compensationType || "PAID"
+  ).toUpperCase();
+
+  if (compensationType === "GIFTED_PRODUCT" || compensationType === "GIFTED") {
+    return formatGiftedCreatorPayout(
+      contractData.totalCompensation || campaignData?.product_value
+    );
+  }
+
+  if (compensationType === "COMMISSION") {
+    const rate = contractData.totalCompensation;
+    if (rate == null || rate === "") return "[enter rate]";
+    return `${rate}% per sale`;
+  }
+
+  const amount = contractData.totalCompensation;
+  if (amount == null || amount === "") return "[enter amount]";
+  const numeric = Number(String(amount).replace(/[$,]/g, ""));
+  if (!Number.isFinite(numeric)) return String(amount);
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(numeric);
+}
+
+export function creatorPayoutFeeClause(compensation) {
+  return CREATOR_PAYOUT_FEE_CLAUSE.replace("{{Compensation}}", compensation || "[enter amount]");
 }

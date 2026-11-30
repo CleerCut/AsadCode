@@ -20,6 +20,7 @@ export default function CampaignOverviewCompleted({
     showMultiCreatorUI,
     selectedCampaign,
     budgetData,
+    showBudgetSpent,
     performanceData,
     performanceSectionLoading,
     budgetStatsLoading,
@@ -113,7 +114,7 @@ export default function CampaignOverviewCompleted({
       {selectedCampaign && !isLoading && !isAwaitingInitialData && !showEmptyState && (
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain pr-0.5">
-            {showMultiCreatorUI && (budgetStatsLoading || hasData) && (
+            {showMultiCreatorUI && showBudgetSpent && (budgetStatsLoading || hasData) && (
               <>
                 <hr className="border-gray-200" />
                 <div className="overflow-hidden rounded-lg bg-gray-100">

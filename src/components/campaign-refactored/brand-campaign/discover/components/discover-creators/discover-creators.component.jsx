@@ -28,6 +28,7 @@ function DiscoverCreators({
     isDiscoverRefetching,
     isLoadingMore,
     totalCreatorsCount,
+    currentPage,
     filters,
     setFilters,
     audienceFilters,
@@ -65,9 +66,13 @@ function DiscoverCreators({
     handleInviteSent,
     handleSearchChange,
     handleApplyFilters,
-    handleLoadMore,
-    handleGridRangeChanged,
+    handlePageChange,
   } = useDiscoverCreators({ onInviteSent: handleInviteToApply });
+
+  const changePage = async (page) => {
+    const changed = await handlePageChange(page);
+    if (changed) scrollParent?.scrollTo?.({ top: 0, behavior: "smooth" });
+  };
 
   const handleBackClick = () => {
     handleBackToDiscover(setSelectedShortlist);
@@ -76,7 +81,7 @@ function DiscoverCreators({
   return (
     <div
       ref={setScrollParent}
-      className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-gray-100 p-2 sm:p-4"
+      className="flex min-h-0 min-w-0 flex-1 flex-col bg-gray-100 p-2 sm:p-4"
     >
       {selectedShortlist && (
         <ShortlistView
@@ -101,9 +106,11 @@ function DiscoverCreators({
           onSaveToShortlist={handleSaveToShortlist}
           onRemoveFromShortlist={handleRemoveFromShortlist}
           onInviteClick={handleInviteClick}
-          onEndReached={handleLoadMore}
-          onRangeChanged={handleGridRangeChanged}
-          scrollParent={scrollParent}
+          currentPage={currentPage}
+          totalCreatorsCount={totalCreatorsCount}
+          hasMoreCreators={hasMoreCreators}
+          isPageLoading={isLoadingMore || isDiscoverRefetching}
+          onPageChange={changePage}
         />
       )}
 
@@ -121,9 +128,10 @@ function DiscoverCreators({
           scrollRefs={scrollRefs}
           onSearchChange={handleSearchChange}
           onSortChange={setSelectedSort}
-          isLoadingMore={isLoadingMore}
+          isPageLoading={isLoadingMore}
           hasMoreCreators={hasMoreCreators}
           totalCreatorsCount={totalCreatorsCount}
+          currentPage={currentPage}
           onFilterClick={() => setShowFilterModal(true)}
           onNewCampaignClick={handleNewCampaignClick}
           onNicheToggle={handleNicheToggle}
@@ -145,9 +153,7 @@ function DiscoverCreators({
           onInviteClick={handleInviteClick}
           onBulkInvite={handleBulkInvite}
           onBulkSaveToShortlist={handleSaveToShortlist}
-          onLoadMore={handleLoadMore}
-          onRangeChanged={handleGridRangeChanged}
-          scrollParent={scrollParent}
+          onPageChange={changePage}
         />
       )}
 

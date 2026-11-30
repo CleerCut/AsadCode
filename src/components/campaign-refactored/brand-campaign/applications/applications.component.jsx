@@ -61,6 +61,10 @@ function BrandApplicationsContent({ onSwitchToRejected }) {
     subTabCounts,
     handleApplicationsSubTabChange,
     creators: displayCreators,
+    currentPage,
+    creatorsTotal,
+    hasNextCreatorsPage,
+    handlePageChange,
     handleOpenBoard,
     handleCloseBoard,
     viewMode,
@@ -274,6 +278,10 @@ function BrandApplicationsContent({ onSwitchToRejected }) {
           onApplicationsSubTabChange={handleApplicationsSubTabChange}
           subTabCounts={subTabCounts}
           displayCreators={displayCreators}
+          currentPage={currentPage}
+          creatorsTotal={creatorsTotal}
+          hasNextCreatorsPage={hasNextCreatorsPage}
+          onPageChange={handlePageChange}
           onOpenBoard={handleOpenBoard}
         />
       </div>

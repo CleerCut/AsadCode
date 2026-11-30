@@ -5,7 +5,11 @@ import { getIndividualCollaborationContracts } from "@/provider/features/contrac
 import { getAllBrandCampaigns, getAppliedCreators } from "@/provider/features/campaigns/campaigns.slice";
 import { setSelectedCampaign as setSelectedCampaignContext } from "@/provider/features/campaign-context/campaign-context.slice";
 import { pickDefaultBrandCampaign } from "@/common/utils/demo-campaign.util";
-import { filterCampaignsOwnedByBrand } from "@/common/utils/campaign.utils";
+import {
+  campaignShowsBudgetSpent,
+  creatorCashPayoutAmount,
+  filterCampaignsOwnedByBrand,
+} from "@/common/utils/campaign.utils";
 import { getUser } from "@/common/utils/users.util";
 import {
   individualContractsScopeMatches,
@@ -247,17 +251,10 @@ export default function useCampaignOverview(onCampaignSelect, onToggleChange) {
     if (creatorsSuccess && creatorsData?.data && selectedCampaign) {
       const creators = Array.isArray(creatorsData.data) ? creatorsData.data : [];
       const totalBudget = Number(selectedCampaign.budget) || 0;
-      const spent = creators.reduce((sum, creator) => {
-        const raw =
-          creator.contract?.total_compensation ??
-          creator.contract?.totalCompensation ??
-          creator.total_spent ??
-          0;
-        const comp = Array.isArray(raw)
-          ? raw.reduce((a, b) => Number(a) + (Number(b) || 0), 0)
-          : Number(raw) || 0;
-        return Number(sum) + comp;
-      }, 0);
+      const spent = creators.reduce(
+        (sum, creator) => sum + creatorCashPayoutAmount(creator, selectedCampaign),
+        0
+      );
       const remaining = Math.max(0, totalBudget - Number(spent));
 
       setBudgetData({
@@ -642,6 +639,10 @@ export default function useCampaignOverview(onCampaignSelect, onToggleChange) {
     isSelectedCampaignValid,
     showMultiCreatorUI,
     selectedCampaign,
+    showBudgetSpent: campaignShowsBudgetSpent(
+      selectedCampaign,
+      Array.isArray(creatorsData?.data) ? creatorsData.data : []
+    ),
     budgetData,
     performanceMetrics,
     formatCurrency,

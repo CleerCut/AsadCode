@@ -8,6 +8,73 @@ import { ExternalLink, LayoutGrid, MapPin, Star } from "lucide-react";
 import { HIDE_CREATOR_RATING_UI } from "@/common/utils/campaign.utils";
 import { useCreatorSpendAnalysisCompleted } from "./use-creator-spend-analysis.hook";
 
+function MetricBoxSkeleton() {
+  return (
+    <div className="rounded-lg border border-gray-200 bg-gray-100 px-2.5 py-2 sm:px-3 sm:py-2.5">
+      <Skeleton className="h-3 w-16" />
+      <Skeleton className="mt-2 h-5 w-12" />
+    </div>
+  );
+}
+
+function CreatorAnalysisCardSkeleton() {
+  return (
+    <div>
+      <div className="rounded-lg border border-gray-100 bg-white p-3 shadow-sm sm:p-4 md:hidden">
+        <div className="flex items-start gap-4">
+          <Skeleton className="h-24 w-16 shrink-0 rounded-lg sm:h-28 sm:w-20" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Skeleton className="h-5 w-40" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {Array.from({ length: 4 }, (_, index) => (
+            <MetricBoxSkeleton key={index} />
+          ))}
+        </div>
+      </div>
+      <div className="hidden rounded-lg border border-gray-100 bg-white p-4 shadow-sm md:block">
+        <div className="flex items-start space-x-4">
+          <Skeleton circle className="h-20 w-20 flex-shrink-0" />
+          <div className="min-w-0 flex-1">
+            <Skeleton className="h-5 w-48" />
+            <Skeleton className="mt-2 h-4 w-36" />
+            <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-5">
+              {Array.from({ length: 5 }, (_, index) => (
+                <MetricBoxSkeleton key={index} />
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function CreatorAnalysisPaneSkeleton() {
+  return (
+    <div className="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden bg-gradient-to-b from-gray-100 to-gray-50/80">
+      <div className="shrink-0 border-b border-gray-200 bg-white p-2.5 sm:p-4">
+        <Skeleton className="h-6 w-40 sm:h-7" />
+        <Skeleton className="mt-2 h-3 w-64 max-w-full" />
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <Skeleton className="h-10 w-full sm:max-w-xs" />
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-28 rounded-md" />
+            <Skeleton className="h-9 w-36 rounded-md" />
+          </div>
+        </div>
+      </div>
+      <div className="min-h-0 flex-1 space-y-3 overflow-hidden p-2.5 sm:space-y-4 sm:p-4">
+        {[1, 2, 3].map((item) => (
+          <CreatorAnalysisCardSkeleton key={item} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PairedMetricBox({ label, primary, secondaryLabel, secondary }) {
   return (
     <div className="rounded-lg border border-gray-200 bg-gray-100 px-2.5 py-2 sm:px-3 sm:py-2.5">
@@ -280,25 +347,9 @@ const CreatorSpendAnalysisCompleted = ({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-2.5 sm:p-4">
         <div className="mx-auto max-w-5xl space-y-3 sm:space-y-4">
           {creatorsLoading ? (
-            <div className="space-y-4">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i}>
-                  <div className="flex items-start gap-3 rounded-xl border border-gray-100 bg-white p-3 shadow-sm sm:gap-4 sm:p-4 md:hidden">
-                    <Skeleton className="h-24 w-16 shrink-0 rounded-lg sm:h-28 sm:w-20" />
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <Skeleton className="h-5 w-48" />
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-4 w-24" />
-                    </div>
-                  </div>
-                  <div className="hidden items-start space-x-4 rounded-lg border border-gray-100 bg-white p-4 shadow-sm md:flex">
-                    <Skeleton circle className="h-20 w-20 flex-shrink-0" />
-                    <div className="min-w-0 flex-1 space-y-2">
-                      <Skeleton className="h-5 w-48" />
-                      <Skeleton className="h-4 w-32" />
-                    </div>
-                  </div>
-                </div>
+            <div className="space-y-3 sm:space-y-4">
+              {[1, 2, 3].map((item) => (
+                <CreatorAnalysisCardSkeleton key={item} />
               ))}
             </div>
           ) : (

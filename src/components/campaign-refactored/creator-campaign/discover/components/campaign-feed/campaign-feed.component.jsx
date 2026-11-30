@@ -1,12 +1,11 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
 import SimpleSelect from "@/common/components/dropdowns/simple-select/simple-select";
-import Modal from "@/common/components/modal/modal.component";
 import NotFound from "@/common/components/not-found/not-found.component";
-import TextArea from "@/common/components/text-area/text-area.component";
 import { campaignTitle, formatCreatorFeeForDisplay } from "@/common/utils/campaign.utils";
 import Niche from "@/components/niche/niche";
 import { DollarSign, Filter, Gift, Loader2, RotateCcw, Users, Zap } from "lucide-react";
 import CampaignBriefModal from "../../../applications/components/campaign-brief-modal/campaign-brief-modal.component";
+import ApplyModal from "../apply-modal/apply-modal.component";
 import CampaignCardSkeleton from "./campaign-card-skeleton.component";
 import { useRouter } from "next/navigation";
 
@@ -26,14 +25,11 @@ function CampaignFeed({
   briefCampaign,
   showApplication,
   applicationCampaign,
-  applicationPitch,
-  setApplicationPitch,
   handleOpenBrief,
   handleOpenApplication,
   closeBrief,
   closeApplication,
-  handleApply,
-  isApplying,
+  handleApplied,
   filteredCampaignsData,
   isLoadingMore,
   hasMoreCampaigns,
@@ -146,7 +142,7 @@ function CampaignFeed({
         </div>
       </div>
 
-      <div className="grid flex-1 auto-rows-min grid-cols-1 content-start items-start gap-3 overflow-y-auto p-3 sm:p-4 lg:grid-cols-2 lg:gap-4">
+      <div className="grid flex-1 grid-cols-1 content-start items-stretch gap-3 overflow-y-auto p-3 sm:p-4 lg:grid-cols-2 lg:gap-4">
         {isLoading ? (
           Array.from({ length: 4 }).map((_, index) => <CampaignCardSkeleton key={index} />)
         ) : sortedCampaigns.length === 0 ? (
@@ -167,9 +163,9 @@ function CampaignFeed({
             return (
               <div
                 key={campaign.id}
-                className="h-fit w-full self-start rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md"
+                className="flex h-full w-full flex-col rounded-xl border border-gray-200 bg-white shadow-sm transition-all duration-200 hover:shadow-md"
               >
-                <div className="p-3 sm:p-4">
+                <div className="flex-1 p-3 sm:p-4">
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between mb-3">
                     <div className="flex items-start gap-2.5 sm:gap-3 min-w-0">
                       <div className="w-14 h-14 sm:w-16 sm:h-16 bg-gray-100 rounded-lg flex items-center justify-center text-5xl border border-gray-200 flex-shrink-0">
@@ -264,7 +260,7 @@ function CampaignFeed({
                   </div>
                 </div>
 
-                <div className="px-3 sm:px-4 py-2.5 sm:py-3 border-t border-gray-100 flex gap-2">
+                <div className="mt-auto flex gap-2 border-t border-gray-100 px-3 py-2.5 sm:px-4 sm:py-3">
                   <CustomButton
                     text="View Brief"
                     className="btn-outline flex-1"
@@ -310,63 +306,12 @@ function CampaignFeed({
 
       <CampaignBriefModal show={showFullBrief} onClose={closeBrief} campaign={briefCampaign} />
 
-      <Modal show={showApplication} title="Apply to Campaign" onClose={closeApplication} size="lg">
-        <div className="space-y-4">
-          <div className="bg-gray-100 rounded-lg p-3">
-            <div className="flex items-start gap-2.5 sm:gap-3">
-              <div className="h-10 w-10 overflow-hidden rounded-lg border border-gray-200 bg-white sm:h-12 sm:w-12">
-                {applicationCampaign?.brandLogo ? (
-                  <img
-                    src={applicationCampaign.brandLogo}
-                    alt={applicationCampaign?.brandName || "Brand logo"}
-                    className="h-full w-full object-cover"
-                  />
-                ) : null}
-              </div>
-              <div className="min-w-0">
-                <h4 className="text-sm font-semibold text-gray-900 sm:text-lg md:text-xl">
-                  {applicationCampaign?.brandName}
-                </h4>
-                <p className="text-[10px] leading-snug text-gray-600 sm:text-xs md:text-sm">
-                  {applicationCampaign?.title}
-                </p>
-              </div>
-            </div>
-          </div>
-          {applicationCampaign?.questions?.length > 0 && (
-            <div className="space-y-2">
-              <h5 className="text-xs font-semibold text-gray-900 mb-2">Questions</h5>
-              <div className="flex flex-col gap-1 text-xs">
-                {(applicationCampaign?.questions ?? []).map((question) => (
-                  <span
-                    key={question}
-                    className="px-2 py-1 rounded-md bg-gray-100 text-gray-600 text-xs"
-                  >
-                    {question}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          <TextArea
-            label="Your Pitch (Optional)"
-            placeholder="Write your pitch here or use a saved template..."
-            value={applicationPitch}
-            onChange={(e) => setApplicationPitch(e.target.value)}
-            rows={4}
-          />
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:gap-3">
-            <CustomButton text="Cancel" className="btn-cancel w-full" onClick={closeApplication} />
-            <CustomButton
-              text="Submit Application"
-              className="btn-primary w-full"
-              onClick={handleApply}
-              disabled={isApplying}
-              loading={isApplying}
-            />
-          </div>
-        </div>
-      </Modal>
+      <ApplyModal
+        show={showApplication}
+        campaign={applicationCampaign}
+        onClose={closeApplication}
+        onApplied={handleApplied}
+      />
     </div>
   );
 }

@@ -4,7 +4,6 @@ import {
   closeCampaignListing,
   extendApplicationDeadline,
   getAllBrandCampaigns,
-  getAppliedCreators,
 } from "@/provider/features/campaigns/campaigns.slice";
 import { isCampaignListingOpen } from "@/common/utils/campaign-listing.util";
 import { COLLABORATION_TYPE } from "@/common/constants/campaign.constant";
@@ -442,20 +441,6 @@ function useCreatorSpendAnalysis({
 
     if (onFilterChange) {
       onFilterChange("sort", nextSort);
-    }
-
-    if (
-      selectedCampaign?.id &&
-      selectedCampaign.collaboration_type !== COLLABORATION_TYPE.INDIVIDUAL_CREATOR
-    ) {
-      dispatch(
-        getAppliedCreators({
-          campaignId: selectedCampaign.id,
-          filters: { ...filters, sort: nextSort },
-        })
-      );
-    } else if (selectedCampaign?.id && fetchFromHook) {
-      fetchFromHook();
     }
   };
 

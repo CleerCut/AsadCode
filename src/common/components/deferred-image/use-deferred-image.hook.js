@@ -5,7 +5,7 @@ import {
   requestImageLoadSlot,
 } from "@/common/utils/image-load-cache.util";
 
-const DEFAULT_ROOT_MARGIN = "600px 0px";
+const DEFAULT_ROOT_MARGIN = "240px 0px";
 
 function getScrollParent(node) {
   if (!node || typeof window === "undefined") return null;
@@ -51,6 +51,7 @@ function useDeferredImage({ src, rootMargin = DEFAULT_ROOT_MARGIN, priority = fa
   const cachedInitially = Boolean(src && isImageUrlCached(src));
   const [shouldLoad, setShouldLoad] = useState(() => cachedInitially || priority);
   const [hasSlot, setHasSlot] = useState(() => cachedInitially || priority);
+  const [hasDecoded, setHasDecoded] = useState(() => cachedInitially);
   const [hasError, setHasError] = useState(false);
 
   const releaseSlot = useCallback(() => {
@@ -68,14 +69,17 @@ function useDeferredImage({ src, rootMargin = DEFAULT_ROOT_MARGIN, priority = fa
     if (!src) {
       setShouldLoad(false);
       setHasSlot(false);
+      setHasDecoded(false);
       setHasError(false);
       releaseSlot();
       return undefined;
     }
 
-    if (isImageUrlCached(src) || priority) {
+    const cached = isImageUrlCached(src);
+    if (cached || priority) {
       setShouldLoad(true);
       setHasSlot(true);
+      setHasDecoded(cached);
       setHasError(false);
       releaseSlot();
       return undefined;
@@ -147,6 +151,7 @@ function useDeferredImage({ src, rootMargin = DEFAULT_ROOT_MARGIN, priority = fa
 
   const handleLoad = useCallback(() => {
     if (src) markImageUrlCached(src);
+    setHasDecoded(true);
     releaseSlot();
   }, [src, releaseSlot]);
 
@@ -159,6 +164,7 @@ function useDeferredImage({ src, rootMargin = DEFAULT_ROOT_MARGIN, priority = fa
     (img) => {
       if (img && img.naturalWidth > 0 && src) {
         markImageUrlCached(src);
+        setHasDecoded(true);
         releaseSlot();
       }
     },
@@ -176,7 +182,7 @@ function useDeferredImage({ src, rootMargin = DEFAULT_ROOT_MARGIN, priority = fa
     hasError,
     handleLoad,
     handleError,
-    showPlaceholder: Boolean(src && !hasError && !shouldRenderImage),
+    showPlaceholder: Boolean(src && !hasError && !hasDecoded),
   };
 }
 

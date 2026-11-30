@@ -59,9 +59,9 @@ const NicheCategory = ({
           containerRef.current = el;
           if (scrollRef) scrollRef(el);
         }}
-        className="flex flex-row flex-nowrap items-start overflow-x-auto space-x-4 pb-4 scrollbar-thin scrollbar-thumb-gray-300 scroll-smooth snap-x"
+        className="flex flex-row flex-wrap items-start gap-4 pb-4"
       >
-        {category.creators.map((creator) => (
+        {category.creators.map((creator, index) => (
           <div
             key={creator.id}
             className="w-[18rem] shrink-0"
@@ -73,6 +73,7 @@ const NicheCategory = ({
               onRemoveFromShortlist={onRemoveFromShortlist}
               onInviteClick={onInviteClick}
               tab="discover"
+              prioritizeImages={index < 4}
             />
           </div>
         ))}

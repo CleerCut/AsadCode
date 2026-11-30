@@ -28,6 +28,7 @@ const CreatorCard = ({
   urgencyTier,
   isInvited = false,
   inertSocialLinks = false,
+  prioritizeImages = false,
 }) => {
   const type = creatorType || creator?.creator_profile?.creator_type;
   const tagMeta = type ? getCreatorTagMeta(type) : null;
@@ -85,11 +86,11 @@ const CreatorCard = ({
 
   return (
     <div
-      className={`relative flex flex-shrink-0 flex-col snap-start ${
+      className={`relative flex min-h-0 flex-shrink-0 flex-col ${
         isShortlist || isApplicationsTab
           ? "h-full min-h-0 w-full self-stretch"
           : "w-[18rem]"
-      } rounded-lg shadow-sm hover:shadow-md transition-all duration-200 ${
+      } rounded-lg shadow-sm transition-shadow duration-200 hover:shadow-md ${
         isBulkMode || onCreatorPreview ? "cursor-pointer" : "cursor-default"
       } overflow-hidden border-2 bg-white ${
         isBulkMode && isSelected
@@ -117,20 +118,20 @@ const CreatorCard = ({
         </div>
       )}
 
-      <div className="relative z-0 h-32 shrink-0 overflow-hidden bg-gray-100">
+      <div className="relative z-0 h-32 max-h-32 min-h-0 shrink-0 overflow-hidden bg-gray-100">
         {Array.isArray(creator.portfolioImages) && creator.portfolioImages.some(Boolean) ? (
-          <div className="flex h-full">
+          <div className="flex h-full min-h-0">
             {[0, 1, 2].map((index) => {
               const image = creator.portfolioImages[index];
               return (
-                <div key={index} className="relative flex-1">
+                <div key={index} className="relative h-full min-h-0 min-w-0 flex-1 overflow-hidden">
                   {image ? (
                     <DeferredImage
                       src={image}
                       alt={`Portfolio ${index + 1}`}
                       placeholderClassName="bg-primary/15"
-                      rootMargin="800px 0px"
-                      priority={index === 0}
+                      rootMargin="240px 0px"
+                      priority={prioritizeImages && index === 0}
                     />
                   ) : (
                     <div className="h-full w-full bg-primary" />
@@ -181,8 +182,8 @@ const CreatorCard = ({
                   src={creator.profileImage}
                   alt={creator.name}
                   placeholderClassName="bg-transparent"
-                  rootMargin="800px 0px"
-                  priority
+                  rootMargin="240px 0px"
+                  priority={prioritizeImages}
                   className="relative z-[1]"
                 />
               </>

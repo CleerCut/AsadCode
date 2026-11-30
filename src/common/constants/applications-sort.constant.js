@@ -17,6 +17,8 @@ export const APPLICATIONS_SUB_TAB_DEFAULT_SORT = {
   negotiations: "urgency",
 };
 
+export const APPLICATIONS_PAGE_LIMIT = 20;
+
 export const APPLICATIONS_SORT_STORAGE_KEYS = {
   applications: "cleercut.brand.applications.sort.applications",
   negotiations: "cleercut.brand.applications.sort.negotiations",

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { CheckCircle, Clock, Eye, XCircle } from "lucide-react";
+import { creatorPayoutReceipt } from "@/common/utils/creator-payout-receipt.util";
 import { getCreatorPayments } from "@/provider/features/collaboration-payment/collaboration-payment.slice";
 
 const STATUS_OPTIONS = [
@@ -51,27 +52,26 @@ function useCreatorPaymentHistory() {
         `${payment.brand?.first_name || ""} ${payment.brand?.last_name || ""}`.trim() ||
         "Unknown Brand";
 
-      const amount = payment.gross_amount_cents
-        ? parseFloat((payment.gross_amount_cents / 100).toFixed(2))
-        : 0;
+      const receipt = creatorPayoutReceipt(payment);
+      const amount = parseFloat((receipt.agreedCents / 100).toFixed(2));
+      const payoutPaid =
+        payment.payout_status === "PAID" ||
+        payment.payout_status === "COMPLETED" ||
+        payment.payout_status === "transferred";
 
       let status = "pending";
-      if (payment.payout_status === "PAID" || payment.payout_status === "COMPLETED") {
+      if (payoutPaid) {
         status = "paid";
-      } else if (payment.funding_status === "FAILED") {
-        status = "failed";
       } else if (
-        payment.funding_status === "SUCCEEDED" &&
-        payment.payout_status !== "PAID" &&
-        payment.payout_status !== "COMPLETED"
+        payment.funding_status === "failed_action_required" ||
+        payment.payout_status === "failed"
       ) {
-        status = "pending";
+        status = "failed";
       }
 
       const datePaid =
-        (payment.payout_status === "PAID" || payment.payout_status === "COMPLETED") &&
-        (payment.payout_released_at || payment.payout_completed_at)
-          ? payment.payout_released_at || payment.payout_completed_at
+        payoutPaid && (payment.payout_released_at || payment.payout_completed_at || payment.paid_out_at)
+          ? payment.payout_released_at || payment.payout_completed_at || payment.paid_out_at
           : null;
 
       return {
@@ -85,11 +85,15 @@ function useCreatorPaymentHistory() {
         datePaid,
         payment,
         paymentData: payment,
+        statusLabel:
+          status === "paid" ? "Paid" : status === "failed" ? "Failed" : "Pending Release",
         fundingStatus: payment.funding_status,
         payoutStatus: payment.payout_status,
         currency: payment.currency || "USD",
         grossAmountCents: payment.gross_amount_cents,
         netPayoutCents: payment.net_payout_cents,
+        receiptLines: receipt.lines,
+        payoutPaid,
         heldAmountCents: payment.held_amount_cents,
         funded_at: payment.funded_at,
         payout_released_at: payment.payout_released_at,
@@ -181,7 +185,7 @@ function useCreatorPaymentHistory() {
 
   const handleActionClick = useCallback((actionKey, row) => {
     if (actionKey === "view") {
-      setSelectedPayment(row.payment || row);
+      setSelectedPayment(row);
       setShowDetailsModal(true);
     }
   }, []);

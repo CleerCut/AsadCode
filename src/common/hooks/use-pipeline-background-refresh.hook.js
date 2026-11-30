@@ -17,6 +17,9 @@ export default function usePipelineBackgroundRefresh({
   includeApplications = false,
   includeCompleted = false,
   treatContractsAsCompleted = false,
+  individualPage,
+  individualLimit,
+  individualSort,
 }) {
   const dispatch = useDispatch();
   const optionsRef = useRef({});
@@ -33,6 +36,9 @@ export default function usePipelineBackgroundRefresh({
     includeApplications,
     includeCompleted,
     treatContractsAsCompleted,
+    individualPage,
+    individualLimit,
+    individualSort,
     silent: true,
   };
 

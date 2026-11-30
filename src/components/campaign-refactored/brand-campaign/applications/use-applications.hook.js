@@ -34,6 +34,7 @@ import {
   readPersistedApplicationsSort,
   persistApplicationsSort,
   APPLICATIONS_SUB_TAB_DEFAULT_SORT,
+  APPLICATIONS_PAGE_LIMIT,
 } from "@/common/constants/applications-sort.constant";
 import { applyLivePipelineUrgency } from "@/common/utils/creator-urgency.util";
 import {
@@ -78,9 +79,10 @@ function useBrandApplications() {
     isLoading: appliedCreatorsLoading,
     isSuccess: appliedCreatorsSuccess,
     campaignId: appliedCreatorsCampaignId,
+    pagination: appliedCreatorsPagination,
   } = useSelector((state) => state.campaigns.getAppliedCreators || {});
   const { isSuccess: rejectSuccess } = useSelector((state) => state.campaigns.rejectCreator || {});
-  const { data: individualCollaborationsData, isLoading: individualCollaborationsLoading } =
+  const { data: individualCollaborationsData, isLoading: individualCollaborationsLoading, pagination: individualCollaborationsPagination } =
     useSelector((state) => state.invitation.getBrandIndividualCollaborations || {});
   const { isSuccess: rejectInvitationSuccess } = useSelector(
     (state) => state.invitation.rejectInvitation || {}
@@ -113,6 +115,9 @@ function useBrandApplications() {
   const [showRejectConfirmation, setShowRejectConfirmation] = useState(false);
   const [rejectDemoMessage, setRejectDemoMessage] = useState("");
   const [applicationsSubTab, setApplicationsSubTab] = useState("applications");
+  const [currentPage, setCurrentPage] = useState(1);
+  const currentPageRef = useRef(1);
+  const listRequestRef = useRef(0);
   const [viewMode, setViewMode] = useState("standard");
   const [pipelineRefreshToken, setPipelineRefreshToken] = useState(0);
 
@@ -135,10 +140,52 @@ function useBrandApplications() {
     excludeStatus: "HIRED",
     sort: readPersistedApplicationsSort("applications"),
   }));
+  const filtersRef = useRef(filters);
+  const subTabRef = useRef(applicationsSubTab);
+  filtersRef.current = filters;
+  subTabRef.current = applicationsSubTab;
 
-  const fetchIndividualCollaborations = useCallback(async () => {
-    dispatch(getBrandIndividualCollaborations());
-  }, [dispatch]);
+  const appliedListFilters = useCallback((nextFilters, page, subTab) => {
+    return {
+      ...nextFilters,
+      page,
+      limit: APPLICATIONS_PAGE_LIMIT,
+      subTab,
+    };
+  }, []);
+
+  const fetchIndividualCollaborations = useCallback(
+    async (override = {}) => {
+      const page = override.page ?? currentPageRef.current;
+      const sort = override.sort ?? filtersRef.current?.sort;
+      currentPageRef.current = page;
+      setCurrentPage(page);
+      dispatch(
+        getBrandIndividualCollaborations({
+          page,
+          limit: APPLICATIONS_PAGE_LIMIT,
+          sort,
+        })
+      );
+    },
+    [dispatch]
+  );
+
+  const requestAppliedCreators = useCallback(
+    (campaignId, nextFilters, page, subTab) => {
+      const requestId = ++listRequestRef.current;
+      currentPageRef.current = page;
+      setCurrentPage(page);
+      return dispatch(
+        getAppliedCreators({
+          campaignId,
+          filters: appliedListFilters(nextFilters, page, subTab),
+          requestId,
+        })
+      );
+    },
+    [dispatch, appliedListFilters]
+  );
 
   useEffect(() => {
     if (
@@ -180,12 +227,7 @@ function useBrandApplications() {
         if (restoredCampaign.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR) {
           fetchIndividualCollaborations();
         } else {
-          dispatch(
-            getAppliedCreators({
-              campaignId: restoredCampaign.id,
-              filters: filters,
-            })
-          );
+          requestAppliedCreators(restoredCampaign.id, filters, 1, subTabRef.current);
         }
       } else {
         // Stale selectedCampaignId from another account — clear it.
@@ -226,12 +268,7 @@ function useBrandApplications() {
       if (campaign.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR) {
         fetchIndividualCollaborations();
       } else {
-        dispatch(
-          getAppliedCreators({
-            campaignId: campaign.id,
-            filters: filters,
-          })
-        );
+        requestAppliedCreators(campaign.id, filtersRef.current, 1, subTabRef.current);
       }
     }
   };
@@ -416,30 +453,34 @@ function useBrandApplications() {
   };
 
   const refetchAppliedCreatorsWithFilters = useCallback(
-    (nextFilters) => {
+    (nextFilters, page = 1) => {
       if (
         selectedCampaign &&
         selectedCampaign.collaboration_type !== COLLABORATION_TYPE.INDIVIDUAL_CREATOR
       ) {
-        dispatch(
-          getAppliedCreators({
-            campaignId: selectedCampaign.id,
-            filters: nextFilters,
-          })
+        requestAppliedCreators(
+          selectedCampaign.id,
+          nextFilters,
+          page,
+          subTabRef.current
         );
       }
     },
-    [dispatch, selectedCampaign]
+    [requestAppliedCreators, selectedCampaign]
   );
 
   const handleFilterChange = (filterName, value) => {
     const newFilters = ensureAppliedCreatorsUiFilters({ ...filters, [filterName]: value });
     setFilters(newFilters);
-    if (
-      filterName === "sort" &&
-      selectedCampaign?.collaboration_type !== COLLABORATION_TYPE.INDIVIDUAL_CREATOR
-    ) {
+    filtersRef.current = newFilters;
+    const isIndividual =
+      selectedCampaign?.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR;
+    if (filterName === "sort" && !isIndividual) {
       persistApplicationsSort(applicationsSubTab, value);
+    }
+    if (isIndividual) {
+      fetchIndividualCollaborations({ page: 1, sort: newFilters.sort });
+      return;
     }
     refetchAppliedCreatorsWithFilters(newFilters);
   };
@@ -448,15 +489,33 @@ function useBrandApplications() {
     (nextFilters) => {
       const newFilters = ensureAppliedCreatorsUiFilters({ ...filters, ...nextFilters });
       setFilters(newFilters);
-      if (
-        nextFilters.sort &&
-        selectedCampaign?.collaboration_type !== COLLABORATION_TYPE.INDIVIDUAL_CREATOR
-      ) {
+      filtersRef.current = newFilters;
+      const isIndividual =
+        selectedCampaign?.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR;
+      if (nextFilters.sort && !isIndividual) {
         persistApplicationsSort(applicationsSubTab, nextFilters.sort);
+      }
+      if (isIndividual) {
+        fetchIndividualCollaborations({ page: 1, sort: newFilters.sort });
+        return;
       }
       refetchAppliedCreatorsWithFilters(newFilters);
     },
-    [filters, refetchAppliedCreatorsWithFilters, applicationsSubTab, selectedCampaign]
+    [filters, refetchAppliedCreatorsWithFilters, applicationsSubTab, selectedCampaign, fetchIndividualCollaborations]
+  );
+
+  const handlePageChange = useCallback(
+    (page) => {
+      const nextPage = Number(page);
+      if (!Number.isFinite(nextPage) || nextPage < 1 || nextPage === currentPageRef.current) return;
+      if (!selectedCampaign) return;
+      if (selectedCampaign.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR) {
+        fetchIndividualCollaborations({ page: nextPage });
+        return;
+      }
+      requestAppliedCreators(selectedCampaign.id, filtersRef.current, nextPage, subTabRef.current);
+    },
+    [selectedCampaign, fetchIndividualCollaborations, requestAppliedCreators]
   );
 
   const handleApplicationsSubTabChange = useCallback(
@@ -471,8 +530,14 @@ function useBrandApplications() {
       setSelectedCreator(null);
       autoSelectedForCampaignRef.current = null;
       setFilters(nextFilters);
+      if (
+        selectedCampaign &&
+        selectedCampaign.collaboration_type !== COLLABORATION_TYPE.INDIVIDUAL_CREATOR
+      ) {
+        requestAppliedCreators(selectedCampaign.id, nextFilters, 1, nextSubTab);
+      }
     },
-    [applicationsSubTab, filters]
+    [applicationsSubTab, filters, requestAppliedCreators, selectedCampaign]
   );
 
   const clearFilters = () => {
@@ -504,12 +569,10 @@ function useBrandApplications() {
       selectedCampaign &&
       selectedCampaign.collaboration_type !== COLLABORATION_TYPE.INDIVIDUAL_CREATOR
     ) {
-      dispatch(
-        getAppliedCreators({
-          campaignId: selectedCampaign.id,
-          filters: clearedFilters,
-        })
-      );
+      requestAppliedCreators(selectedCampaign.id, clearedFilters, 1, applicationsSubTab);
+    } else if (isIndividual) {
+      filtersRef.current = clearedFilters;
+      fetchIndividualCollaborations({ page: 1, sort: defaultSort });
     }
   };
 
@@ -521,12 +584,7 @@ function useBrandApplications() {
       if (selectedCampaign.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR) {
         fetchIndividualCollaborations();
       } else {
-        dispatch(
-          getAppliedCreators({
-            campaignId: selectedCampaign.id,
-            filters: filters,
-          })
-        );
+        requestAppliedCreators(selectedCampaign.id, filters, currentPageRef.current, subTabRef.current);
       }
     }
   }, [rejectSuccess, selectedCampaign, dispatch, filters, fetchIndividualCollaborations]);
@@ -539,12 +597,7 @@ function useBrandApplications() {
       if (selectedCampaign?.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR) {
         fetchIndividualCollaborations();
       } else if (selectedCampaign) {
-        dispatch(
-          getAppliedCreators({
-            campaignId: selectedCampaign.id,
-            filters: filters,
-          })
-        );
+        requestAppliedCreators(selectedCampaign.id, filters, currentPageRef.current, subTabRef.current);
       }
     }
   }, [
@@ -644,14 +697,17 @@ function useBrandApplications() {
       campaignId: selectedCampaign.id,
       collaborationType: selectedCampaign.collaboration_type,
       isMultiCreator,
-      applicationsFilters: filters,
+      applicationsFilters: appliedListFilters(filters, currentPage, applicationsSubTab),
+      individualPage: currentPage,
+      individualLimit: APPLICATIONS_PAGE_LIMIT,
+      individualSort: filters.sort,
       includeApplications: true,
       includeActive: false,
       includeBoard: viewMode === "board",
       silent: true,
     });
     setPipelineRefreshToken((token) => token + 1);
-  }, [dispatch, selectedCampaign, isMultiCreator, filters, viewMode]);
+  }, [dispatch, selectedCampaign, isMultiCreator, filters, viewMode, currentPage, applicationsSubTab]);
 
   const handleOpenBoard = useCallback(() => {
     setViewMode("board");
@@ -725,12 +781,18 @@ function useBrandApplications() {
     selectedCampaign?.collaboration_type === COLLABORATION_TYPE.INDIVIDUAL_CREATOR;
 
   const subTabCounts = useMemo(() => {
+    if (appliedCreatorsPagination) {
+      return {
+        applications: appliedCreatorsPagination.applicationsCount ?? 0,
+        negotiations: appliedCreatorsPagination.negotiationsCount ?? 0,
+      };
+    }
     const split = splitCreatorsByApplicationsSubTab(enrichedMultiCreators);
     return {
       applications: split.applications.length,
       negotiations: split.negotiations.length,
     };
-  }, [enrichedMultiCreators]);
+  }, [appliedCreatorsPagination, enrichedMultiCreators]);
 
   const displayCreators = useMemo(() => {
     if (isIndividualCreator) {
@@ -740,6 +802,12 @@ function useBrandApplications() {
       creatorBelongsToApplicationsSubTab(creator, applicationsSubTab)
     );
   }, [isIndividualCreator, individualCreators, enrichedMultiCreators, applicationsSubTab]);
+
+  const creatorsTotal = isIndividualCreator
+    ? (individualCollaborationsPagination?.total ?? displayCreators.length)
+    : (appliedCreatorsPagination?.total ?? displayCreators.length);
+  const creatorsPageLimit = APPLICATIONS_PAGE_LIMIT;
+  const hasNextCreatorsPage = currentPage * creatorsPageLimit < creatorsTotal;
 
   useEffect(() => {
     if (viewMode === "board") return;
@@ -837,7 +905,10 @@ function useBrandApplications() {
           campaignId: selectedCampaign?.id,
           collaborationType: selectedCampaign?.collaboration_type,
           isMultiCreator,
-          applicationsFilters: filters,
+          applicationsFilters: appliedListFilters(filters, currentPage, applicationsSubTab),
+          individualPage: currentPage,
+          individualLimit: APPLICATIONS_PAGE_LIMIT,
+          individualSort: filters.sort,
           includeApplications: true,
           includeActive: false,
           includeBoard: viewMode === "board",
@@ -851,14 +922,17 @@ function useBrandApplications() {
         clearTimeout(refreshTimeoutRef.current);
       }
     };
-  }, [allMessages, selectedCampaign, dispatch, user, filters, isMultiCreator]);
+  }, [allMessages, selectedCampaign, dispatch, user, filters, isMultiCreator, currentPage, applicationsSubTab]);
 
   usePipelineBackgroundRefresh({
     enabled: Boolean(selectedCampaign?.id),
     campaignId: selectedCampaign?.id,
     collaborationType: selectedCampaign?.collaboration_type,
     isMultiCreator,
-    applicationsFilters: filters,
+          applicationsFilters: appliedListFilters(filters, currentPage, applicationsSubTab),
+          individualPage: currentPage,
+          individualLimit: APPLICATIONS_PAGE_LIMIT,
+          individualSort: filters.sort,
     includeApplications: true,
     includeActive: false,
     includeBoard: viewMode === "board",
@@ -965,6 +1039,11 @@ function useBrandApplications() {
     sendContractError,
     filters,
     creators: displayCreators,
+    currentPage,
+    creatorsTotal,
+    creatorsPageLimit,
+    hasNextCreatorsPage,
+    handlePageChange,
     creator,
     messageThreadHook,
     rightPaneState,

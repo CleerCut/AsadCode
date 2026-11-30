@@ -4,6 +4,8 @@ import { formatDate } from "@/common/utils/date.utils";
 import { COMPENSATION_TYPE } from "@/common/constants/campaign.constant";
 import { getBrandDisplayNameForBrandUser } from "@/common/utils/brand-display.util";
 import {
+  creatorPayoutFeeClause,
+  formatContractCompensationLabel,
   formatExclusivityForDisplay,
   formatUsageRightsForDisplay,
 } from "@/common/utils/contract-terms.util";
@@ -78,11 +80,14 @@ export default function useContractPreviewModal({
 
       case COMPENSATION_TYPE.COMMISSION: {
         const shopperDiscount = getShopperDiscount();
+        const discountNumber = Number(shopperDiscount);
+        const discountText =
+          shopperDiscount == null || shopperDiscount === "" || !Number.isFinite(discountNumber)
+            ? "0%"
+            : `${discountNumber}%`;
         compensationText += `• Compensation Type: Affiliate\n`;
         compensationText += `• Commission rate: ${contractData.totalCompensation || "[enter rate]"}% per sale\n`;
-        compensationText += `• Discount for the shopper: ${
-          shopperDiscount != null ? `${shopperDiscount}%` : "[enter discount]"
-        }\n`;
+        compensationText += `• Discount for the shopper: ${discountText}\n`;
         if (liveDiscountCode) {
           compensationText += `• Creator discount code: ${liveDiscountCode}\n`;
         } else if (contractData.discountCode) {
@@ -104,8 +109,16 @@ export default function useContractPreviewModal({
         compensationText += `• Amount: [enter amount]\n\n`;
     }
 
+    if (compensationType === COMPENSATION_TYPE.GIFTED_PRODUCT) {
+      return compensationText;
+    }
+
     compensationText +=
       "Compensation will be disbursed via CleerCut's payment system, subject to approval of deliverables in accordance with Section 5.";
+
+    compensationText += `\n\n${creatorPayoutFeeClause(
+      formatContractCompensationLabel(contractData, campaignData)
+    )}`;
 
     return compensationText;
   };

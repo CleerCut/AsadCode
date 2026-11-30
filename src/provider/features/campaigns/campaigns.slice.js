@@ -15,10 +15,18 @@ const generalState = {
   data: null,
 };
 
-const campaignScopedCreatorsState = { ...generalState, campaignId: null, filtersKey: null };
+const campaignScopedCreatorsState = {
+  ...generalState,
+  campaignId: null,
+  filtersKey: null,
+  pagination: null,
+  latestRequestId: 0,
+  latestPage: null,
+};
 
 function appliedCreatorsFiltersKey(filters = {}) {
-  return JSON.stringify(filters ?? {});
+  const { page, ...rest } = filters ?? {};
+  return JSON.stringify(rest);
 }
 
 function resolvePipelineBoardArg(arg) {
@@ -192,9 +200,9 @@ export const getCampaignStats = createAsyncThunk(
 // Apply to campaign
 export const applyToCampaign = createAsyncThunk(
   "campaigns/applyToCampaign",
-  async ({ campaignId, pitch }, thunkAPI) => {
+  async ({ campaignId, payload }, thunkAPI) => {
     try {
-      const response = await campaignsService.applyToCampaign(campaignId, pitch);
+      const response = await campaignsService.applyToCampaign(campaignId, payload);
       if (response.success) return response;
       return thunkAPI.rejectWithValue(response);
     } catch (error) {
@@ -757,6 +765,10 @@ export const campaignsSlice = createSlice({
       })
       // getAppliedCreators
       .addCase(getAppliedCreators.pending, (state, action) => {
+        if (action.meta.arg?.requestId != null) {
+          state.getAppliedCreators.latestRequestId = action.meta.arg.requestId;
+        }
+        state.getAppliedCreators.latestPage = action.meta.arg?.filters?.page ?? null;
         if (action.meta.arg?.silent) return;
         const requestedCampaignId = action.meta.arg?.campaignId ?? null;
         const requestedFiltersKey = appliedCreatorsFiltersKey(action.meta.arg?.filters);
@@ -773,12 +785,34 @@ export const campaignsSlice = createSlice({
         state.getAppliedCreators.isSuccess = false;
         if (shouldClearData) {
           state.getAppliedCreators.data = null;
+          state.getAppliedCreators.pagination = null;
         }
       })
       .addCase(getAppliedCreators.fulfilled, (state, action) => {
+        const requestId = action.meta.arg?.requestId;
+        const page = action.meta.arg?.filters?.page;
+        if (requestId != null && requestId !== state.getAppliedCreators.latestRequestId) {
+          return;
+        }
+        if (page && state.getAppliedCreators.latestPage && page !== state.getAppliedCreators.latestPage) {
+          return;
+        }
+        const body = action.payload?.data;
+        const isPage = body && Array.isArray(body.items);
         state.getAppliedCreators.isLoading = false;
         state.getAppliedCreators.isSuccess = true;
-        state.getAppliedCreators.data = action.payload;
+        state.getAppliedCreators.data = isPage
+          ? { ...action.payload, data: body.items }
+          : action.payload;
+        state.getAppliedCreators.pagination = isPage
+          ? {
+              total: body.total,
+              page: body.page,
+              limit: body.limit,
+              applicationsCount: body.applicationsCount,
+              negotiationsCount: body.negotiationsCount,
+            }
+          : null;
         state.getAppliedCreators.campaignId = action.meta.arg?.campaignId ?? null;
         state.getAppliedCreators.filtersKey = appliedCreatorsFiltersKey(action.meta.arg?.filters);
       })

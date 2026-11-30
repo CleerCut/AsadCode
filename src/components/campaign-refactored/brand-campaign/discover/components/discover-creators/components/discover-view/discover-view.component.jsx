@@ -6,20 +6,19 @@ import PageHeader from "../page-header/page-header.component";
 import ActiveFilters from "../active-filters/active-filters.component";
 import CreatorGrid from "../creator-grid/creator-grid.component";
 import NicheCategory from "../niche-category/niche-category.component";
+import DiscoverPagination from "../discover-pagination/discover-pagination.component";
 import NotFound from "@/common/components/not-found/not-found.component";
 import useDiscoverView from "./use-discover-view.hook";
-
-const paginationBtnClass =
-  "inline-flex h-7 items-center justify-center gap-1.5 px-2.5 text-xs font-medium font-dm text-white transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 
 const DiscoverView = ({
   isDiscoverInitialLoading = false,
   isDiscoverRefetching = false,
   searchKeyword,
   selectedSort,
-  isLoadingMore = false,
+  isPageLoading = false,
   hasMoreCreators = false,
   totalCreatorsCount = 0,
+  currentPage = 1,
   hasActiveFilters,
   filters,
   audienceFilters,
@@ -49,15 +48,10 @@ const DiscoverView = ({
   onInviteClick,
   onBulkInvite,
   onBulkSaveToShortlist,
-  onLoadMore,
-  onRangeChanged,
-  scrollParent,
+  onPageChange,
 }) => {
   const shownCreatorsCount = creators.length;
-  const totalCount = totalCreatorsCount || shownCreatorsCount;
-  const progressValue = totalCount > 0 ? Math.min((shownCreatorsCount / totalCount) * 100, 100) : 0;
-  const showLoadMore = hasMoreCreators && shownCreatorsCount < totalCount;
-  const paginationBusy = isLoadingMore || isDiscoverRefetching;
+  const paginationBusy = isPageLoading || isDiscoverRefetching;
 
   const {
     isBulkMode,
@@ -77,29 +71,16 @@ const DiscoverView = ({
     onBulkSaveToShortlist,
   });
 
-  const loadMoreSection = showLoadMore ? (
-    <div className="mt-3 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1.5 border-t border-gray-100 pt-3">
-      <p className="text-xs text-gray-500">
-        {shownCreatorsCount} of {totalCount}
-      </p>
-      <div className="h-1 w-20 overflow-hidden rounded-full bg-gray-200 sm:w-28">
-        <div
-          className="h-full rounded-full bg-primary transition-all duration-300"
-          style={{ width: `${progressValue}%` }}
-          aria-hidden
-        />
-      </div>
-      <button
-        type="button"
-        onClick={onLoadMore}
-        disabled={paginationBusy}
-        className={`${paginationBtnClass} rounded-md bg-primary`}
-      >
-        {isLoadingMore ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-hidden /> : null}
-        Load More
-      </button>
-    </div>
-  ) : null;
+  const pagination = (
+    <DiscoverPagination
+      currentPage={currentPage}
+      totalCount={totalCreatorsCount}
+      shownCount={shownCreatorsCount}
+      hasNext={hasMoreCreators}
+      isBusy={paginationBusy}
+      onPageChange={onPageChange}
+    />
+  );
 
   const creatorGrid = (
     <CreatorGrid
@@ -111,9 +92,6 @@ const DiscoverView = ({
       onSaveToShortlist={onSaveToShortlist}
       onRemoveFromShortlist={onRemoveFromShortlist}
       onInviteClick={onInviteClick}
-      onEndReached={onLoadMore}
-      onRangeChanged={onRangeChanged}
-      scrollParent={scrollParent}
     />
   );
 
@@ -208,7 +186,7 @@ const DiscoverView = ({
 
       {showFilteredOrSearchLayout || isBulkMode ? (
         <div className="relative min-h-[280px] space-y-4">
-          {isDiscoverRefetching ? (
+          {paginationBusy ? (
             <div
               className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 shadow-sm"
               aria-busy="true"
@@ -227,13 +205,13 @@ const DiscoverView = ({
           ) : (
             <div className="space-y-4">
               {creatorGrid}
-              {loadMoreSection}
+              {pagination}
             </div>
           )}
         </div>
       ) : (
         <div className="relative min-h-[320px] space-y-6">
-          {isDiscoverRefetching ? (
+          {paginationBusy ? (
             <div
               className="pointer-events-none absolute right-3 top-3 z-10 rounded-full bg-white/90 p-2 shadow-sm"
               aria-busy="true"
@@ -252,7 +230,7 @@ const DiscoverView = ({
           ) : nicheCategories.length === 0 ? (
             <div className="space-y-4">
               {creatorGrid}
-              {loadMoreSection}
+              {pagination}
             </div>
           ) : (
             <div className="space-y-6">
@@ -270,7 +248,7 @@ const DiscoverView = ({
                   onInviteClick={onInviteClick}
                 />
               ))}
-              {loadMoreSection}
+              {pagination}
             </div>
           )}
         </div>

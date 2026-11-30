@@ -15,6 +15,10 @@ import {
   getShopifyCompletedMetrics,
   selectShopifyCompletedMetricsState,
 } from "@/provider/features/shopify/shopify.slice";
+import {
+  campaignShowsBudgetSpent,
+  creatorCashPayoutAmount,
+} from "@/common/utils/campaign.utils";
 import { formatFollowers } from "@/common/utils/format.utils";
 import {
   aggregateCombinedPublishedMetrics,
@@ -151,26 +155,6 @@ export default function useCampaignOverviewCompleted(
     return [];
   }, [individualContractsData]);
 
-  const budgetData = useMemo(() => {
-    if (!displayCampaign) {
-      return { totalBudget: 0, spent: 0, remaining: 0, saved: 0 };
-    }
-    const totalBudget = Number(displayCampaign.budget) || 0;
-    const spent = Number(displayCampaign.used_budget) || 0;
-    const remaining = Number(displayCampaign.remaining_budget) || 0;
-    return {
-      totalBudget,
-      spent,
-      remaining,
-      saved: Math.max(0, remaining),
-    };
-  }, [
-    displayCampaign?.id,
-    displayCampaign?.budget,
-    displayCampaign?.used_budget,
-    displayCampaign?.remaining_budget,
-  ]);
-
   const timelinesByKey = useSelector((state) => state.campaignTimeline?.timelinesByKey || {});
 
   // Same filter as active tab: by collaboration type (multi vs individual)
@@ -208,6 +192,32 @@ export default function useCampaignOverviewCompleted(
     appliedCreatorsFiltersKey,
     creatorsData?.data,
   ]);
+
+  const showBudgetSpent = campaignShowsBudgetSpent(
+    displayCampaign || {},
+    creatorsRowsScopedToDisplayCampaign
+  );
+
+  const budgetData = useMemo(() => {
+    if (!displayCampaign || !showBudgetSpent) {
+      return { totalBudget: 0, spent: 0, remaining: 0, saved: 0 };
+    }
+    const totalBudget = Number(displayCampaign.budget) || 0;
+    const spentFromCreators = creatorsRowsScopedToDisplayCampaign.reduce(
+      (sum, creator) => sum + creatorCashPayoutAmount(creator, displayCampaign),
+      0
+    );
+    const spent = creatorsRowsScopedToDisplayCampaign.length
+      ? spentFromCreators
+      : Number(displayCampaign.used_budget) || 0;
+    const remaining = Math.max(0, totalBudget - spent);
+    return {
+      totalBudget,
+      spent,
+      remaining,
+      saved: remaining,
+    };
+  }, [displayCampaign, showBudgetSpent, creatorsRowsScopedToDisplayCampaign]);
 
   usePrefetchCampaignCreatorTimelines(
     !isUgc && showMultiCreatorUI ? campaignId : null,
@@ -688,6 +698,7 @@ export default function useCampaignOverviewCompleted(
     showMultiCreatorUI,
     selectedCampaign: displayCampaign,
     budgetData,
+    showBudgetSpent,
     performanceData,
     performanceLoading,
     performanceSectionLoading,

@@ -98,49 +98,21 @@ const CreatorPaymentHistory = () => {
               </div>
             </div>
 
-            <div className="border-t pt-4">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-                <div>
-                  <p className="text-xs text-gray-500 mb-1">Gross Amount</p>
-                  <p className="text-lg font-semibold text-gray-900">
-                    {selectedPayment.currency || "USD"} $
-                    {selectedPayment.amount
-                      ? selectedPayment.amount.toLocaleString(undefined, {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })
-                      : selectedPayment.grossAmountCents
-                        ? (selectedPayment.grossAmountCents / 100).toLocaleString(undefined, {
-                            minimumFractionDigits: 2,
-                            maximumFractionDigits: 2,
-                          })
-                        : selectedPayment.payment?.gross_amount_cents
-                          ? (selectedPayment.payment.gross_amount_cents / 100).toLocaleString(
-                              undefined,
-                              {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
-                              }
-                            )
-                          : "0.00"}
+            <div className="border-t pt-4 space-y-2">
+              {(selectedPayment.receiptLines || []).map((line) => (
+                <div key={line.label} className="flex items-center justify-between gap-3">
+                  <p className="text-xs text-gray-500">{line.label}</p>
+                  <p
+                    className={`tabular-nums ${
+                      line.label === "Amount received"
+                        ? "text-base font-semibold text-gray-900"
+                        : "text-sm font-medium text-gray-900"
+                    }`}
+                  >
+                    {line.amountLabel}
                   </p>
                 </div>
-                {(selectedPayment.netPayoutCents || selectedPayment.payment?.net_payout_cents) && (
-                  <div>
-                    <p className="text-xs text-gray-500 mb-1">Net Payout</p>
-                    <p className="text-lg font-semibold text-gray-900">
-                      {selectedPayment.currency || "USD"} $
-                      {(
-                        (selectedPayment.netPayoutCents ||
-                          selectedPayment.payment?.net_payout_cents) / 100
-                      ).toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                    </p>
-                  </div>
-                )}
-              </div>
+              ))}
             </div>
 
             <div className="border-t pt-4 space-y-3">
@@ -176,10 +148,13 @@ const CreatorPaymentHistory = () => {
                 <div className="mt-1">
                   <span
                     className={`px-2 py-1 text-xs font-medium rounded-full ${
-                      (selectedPayment.payoutStatus === "COMPLETED" ||
+                      (selectedPayment.payoutPaid ||
+                        selectedPayment.payoutStatus === "COMPLETED" ||
                         selectedPayment.payoutStatus === "PAID" ||
+                        selectedPayment.payoutStatus === "transferred" ||
                         selectedPayment.payment?.payout_status === "COMPLETED" ||
-                        selectedPayment.payment?.payout_status === "PAID") &&
+                        selectedPayment.payment?.payout_status === "PAID" ||
+                        selectedPayment.payment?.payout_status === "transferred") &&
                       "text-green-700 bg-green-100"
                     } ${
                       (selectedPayment.payoutStatus === "FAILED" ||
@@ -187,16 +162,20 @@ const CreatorPaymentHistory = () => {
                       "text-red-700 bg-red-100"
                     } ${
                       !(
+                        selectedPayment.payoutPaid ||
                         selectedPayment.payoutStatus === "COMPLETED" ||
                         selectedPayment.payoutStatus === "PAID" ||
+                        selectedPayment.payoutStatus === "transferred" ||
                         selectedPayment.payment?.payout_status === "COMPLETED" ||
                         selectedPayment.payment?.payout_status === "PAID" ||
+                        selectedPayment.payment?.payout_status === "transferred" ||
                         selectedPayment.payoutStatus === "FAILED" ||
                         selectedPayment.payment?.payout_status === "FAILED"
                       ) && "text-yellow-700 bg-yellow-100"
                     }`}
                   >
-                    {selectedPayment.payoutStatus ||
+                    {selectedPayment.statusLabel ||
+                      selectedPayment.payoutStatus ||
                       selectedPayment.payment?.payout_status ||
                       "PENDING"}
                   </span>

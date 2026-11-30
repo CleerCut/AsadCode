@@ -27,8 +27,8 @@ function CampaignShell() {
     isDemoCampaign(selectedCampaign);
 
   return (
-    <div className="flex flex-col flex-1 min-h-0 border-b border-gray-200">
-      <div className="fixed top-0 left-16 right-0 z-40 border-b border-gray-200 bg-white shadow-sm">
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden border-b border-gray-200">
+      <div className="z-40 shrink-0 border-b border-gray-200 bg-white shadow-sm">
         {showDemoBanner ? <DemoCampaignBanner /> : null}
         <nav className="flex items-stretch gap-1 px-1.5 py-1.5 sm:gap-1.5 sm:px-2 sm:py-2 md:gap-2 md:px-3">
           {mobileSlot ? (
@@ -53,15 +53,15 @@ function CampaignShell() {
         </nav>
       </div>
 
-      <div
-        className={`flex min-h-0 flex-1 flex-col overflow-hidden ${
-          showDemoBanner
-            ? "pt-[76px] sm:pt-[80px] md:pt-[88px]"
-            : "pt-[44px] sm:pt-[48px] md:pt-[56px]"
-        }`}
-      >
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-anchor-none overscroll-contain">
         {ActiveComponent ? (
-          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div
+            className={
+              activeTab === 1
+                ? "flex min-w-0 flex-col"
+                : "flex h-[calc(100dvh-3.5rem)] min-h-0 min-w-0 flex-col overflow-hidden"
+            }
+          >
             <ActiveComponent />
           </div>
         ) : null}
@@ -72,7 +72,7 @@ function CampaignShell() {
 
 export default function Campaign() {
   return (
-    <HeaderLayout>
+    <HeaderLayout mainClassName="overflow-hidden">
       <CampaignTabBarMobileSlotProvider>
         <CampaignShell />
       </CampaignTabBarMobileSlotProvider>

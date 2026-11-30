@@ -17,6 +17,9 @@ export function refreshBrandPipelineData(dispatch, options = {}) {
     includeCompleted = false,
     treatContractsAsCompleted = false,
     silent = false,
+    individualPage,
+    individualLimit,
+    individualSort,
   } = options;
 
   const isIndividual =
@@ -43,7 +46,14 @@ export function refreshBrandPipelineData(dispatch, options = {}) {
 
   if (includeApplications) {
     if (isIndividual) {
-      dispatch(getBrandIndividualCollaborations({ silent }));
+      dispatch(
+        getBrandIndividualCollaborations({
+          silent,
+          ...(individualPage
+            ? { page: individualPage, limit: individualLimit, sort: individualSort }
+            : {}),
+        }),
+      );
     } else if (campaignId) {
       dispatch(
         getAppliedCreators({

@@ -227,6 +227,7 @@ function useUsers() {
     (actionKey, row) => {
       switch (actionKey) {
         case "view":
+          router.push(`/admin/users/${row.id}`);
           break;
         case "block":
           handleAdminBlock(row);
@@ -246,7 +247,7 @@ function useUsers() {
           break;
       }
     },
-    [handleAdminBlock, handleAdminUnblock]
+    [handleAdminBlock, handleAdminUnblock, router]
   );
 
   const handleConfirmImpersonate = useCallback(() => {

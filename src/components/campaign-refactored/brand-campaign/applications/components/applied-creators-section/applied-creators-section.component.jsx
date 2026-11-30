@@ -22,7 +22,7 @@ function AppliedCreatorsSection({
         <ApplicationsSectionBanner label="Applied" sticky />
       ) : null}
       <div className={gridClass}>
-        {unpinnedCreators.map((creator) => renderCreatorCard(creator))}
+        {unpinnedCreators.map((creator, index) => renderCreatorCard(creator, index))}
       </div>
     </div>
   );
