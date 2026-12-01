@@ -37,6 +37,7 @@ export default function usePreferredCollaborationType() {
   const [selectedTypes, setSelectedTypes] = useState([]);
   const [selectedLanguages, setSelectedLanguages] = useState([]);
   const [selectedEthnicity, setSelectedEthnicity] = useState("");
+  const [selectedGender, setSelectedGender] = useState("");
   const [inPersonOpportunities, setInPersonOpportunities] = useState(null);
   const [shippingAddress, setShippingAddress] = useState(emptyShippingAddress);
   const [isLoading, setIsLoading] = useState(true);
@@ -87,6 +88,9 @@ export default function usePreferredCollaborationType() {
       }
       if (typeof cp.ethnicity === "string" && cp.ethnicity) {
         setSelectedEthnicity(cp.ethnicity);
+      }
+      if (typeof cp.gender === "string" && cp.gender) {
+        setSelectedGender(cp.gender);
       }
       if (cp.in_person_opportunities !== undefined && cp.in_person_opportunities !== null) {
         setInPersonOpportunities(cp.in_person_opportunities);
@@ -222,6 +226,7 @@ export default function usePreferredCollaborationType() {
     if (selectedEthnicity != null && String(selectedEthnicity).trim() !== "") {
       preferences.ethnicity = selectedEthnicity;
     }
+    preferences.gender = selectedGender || "";
     dispatch(updateCreatorPreferences(preferences)).then((action) => {
       if (updateCreatorPreferences.fulfilled.match(action) && action.payload?.success) {
         getUser(action.payload?.data);
@@ -233,16 +238,27 @@ export default function usePreferredCollaborationType() {
     selectedTypes,
     selectedLanguages,
     selectedEthnicity,
+    selectedGender,
     inPersonOpportunities,
     shippingAddress,
   ]);
 
+  const handleGenderChange = useCallback((gender) => {
+    setSelectedGender((prev) => (prev === gender ? "" : gender));
+  }, []);
+
   return {
     campaignTypes,
     ethnicityOptions: ETHNICITY_OPTIONS,
+    genderOptions: [
+      { id: "female", label: "Female" },
+      { id: "male", label: "Male" },
+    ],
     selectedTypes,
     selectedLanguages,
     selectedEthnicity,
+    selectedGender,
+    handleGenderChange,
     inPersonOpportunities,
     shippingAddress,
     countrySelection,

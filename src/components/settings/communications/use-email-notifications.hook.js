@@ -20,6 +20,14 @@ const ALWAYS_ON_ITEMS = [
     id: "campaign_invite",
     label: "You have been invited to apply for a campaign",
   },
+  {
+    id: "hired",
+    label: "You have been hired",
+  },
+  {
+    id: "payout_sent",
+    label: "A payout has been sent",
+  },
 ];
 
 const TOGGLE_FIELDS = [
@@ -35,7 +43,7 @@ const TOGGLE_FIELDS = [
   },
   {
     key: "email_notify_deliverables_approved",
-    label: "A client has approved your deliverables",
+    label: "A client has approved your content or requested a revision",
     tier: "recommended",
   },
   {

@@ -47,6 +47,7 @@ function CampaignFeed({
   const progressValue =
     totalCount > 0 ? Math.min((shownCampaignsCount / totalCount) * 100, 100) : 0;
   const showLoadMore = hasMoreCampaigns && shownCampaignsCount < totalCount;
+  const isEmpty = !isLoading && sortedCampaigns.length === 0;
 
   const sortOptions = [
     { value: "latest", label: "Latest" },
@@ -85,7 +86,9 @@ function CampaignFeed({
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full bg-gray-100">
+    <div
+      className={`flex-1 flex flex-col min-h-0 min-w-0 w-full ${isEmpty ? "bg-white" : "bg-gray-100"}`}
+    >
       <div className="sticky top-0 z-10 bg-white border-b border-gray-200">
         <div className="p-3 sm:p-4">
           <div className="flex flex-wrap items-center gap-2">
@@ -142,14 +145,14 @@ function CampaignFeed({
         </div>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 content-start items-stretch gap-3 overflow-y-auto p-3 sm:p-4 lg:grid-cols-2 lg:gap-4">
+      <div
+        className={`grid flex-1 grid-cols-1 content-start items-stretch gap-3 overflow-y-auto p-3 sm:p-4 lg:grid-cols-2 lg:gap-4 ${isEmpty ? "bg-white" : ""}`}
+      >
         {isLoading ? (
           Array.from({ length: 4 }).map((_, index) => <CampaignCardSkeleton key={index} />)
-        ) : sortedCampaigns.length === 0 ? (
-          <div className="col-span-1 text-center py-8 lg:col-span-2">
-            <p className="text-gray-500">
-              <NotFound title="No campaigns found"></NotFound>
-            </p>
+        ) : isEmpty ? (
+          <div className="col-span-1 flex min-h-full items-center justify-center bg-white py-8 lg:col-span-2">
+            <NotFound title="No campaigns found" showAnimation={false} />
           </div>
         ) : (
           sortedCampaigns.map((campaign) => {

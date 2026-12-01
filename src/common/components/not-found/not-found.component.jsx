@@ -22,15 +22,7 @@ const NotFound = ({
   }, [showAnimation]);
 
   return (
-    <div className={`flex flex-col items-center justify-center bg-transparent p-6 ${className}`}>
-      {/* Animated background elements */}
-      {showAnimation && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-24 h-24 bg-indigo-100 rounded-full blur-xl opacity-50 animate-pulse" />
-          <div className="absolute bottom-1/4 right-1/4 w-20 h-20 bg-indigo-200 rounded-full blur-lg opacity-40 animate-pulse delay-1000" />
-        </div>
-      )}
-
+    <div className={`relative flex w-full flex-col items-center justify-center bg-white p-6 ${className}`}>
       <div
         className={`relative z-10 text-center max-w-sm transition-all duration-500 ${isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"}`}
       >

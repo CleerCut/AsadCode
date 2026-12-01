@@ -78,10 +78,20 @@ function DiscoverCreators({
     handleBackToDiscover(setSelectedShortlist);
   };
 
+  const shortlistCreators = selectedShortlist ? getSortedCreators() : [];
+  const showEmptyCanvas =
+    (selectedShortlist && shortlistCreators.length === 0) ||
+    (selectedCategory && !selectedShortlist && filteredCreators.length === 0) ||
+    (!selectedShortlist &&
+      !selectedCategory &&
+      !isDiscoverInitialLoading &&
+      creators.length === 0 &&
+      nicheCategories.length === 0);
+
   return (
     <div
       ref={setScrollParent}
-      className="flex min-h-0 min-w-0 flex-1 flex-col bg-gray-100 p-2 sm:p-4"
+      className={`flex min-h-0 min-w-0 flex-1 flex-col p-2 sm:p-4 ${showEmptyCanvas ? "bg-white" : "bg-gray-100"}`}
     >
       {selectedShortlist && (
         <ShortlistView

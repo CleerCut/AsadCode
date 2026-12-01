@@ -12,9 +12,12 @@ const PreferredCollaborationType = () => {
   const {
     campaignTypes,
     ethnicityOptions,
+    genderOptions,
     selectedTypes,
     selectedLanguages,
     selectedEthnicity,
+    selectedGender,
+    handleGenderChange,
     inPersonOpportunities,
     shippingAddress,
     countrySelection,
@@ -134,6 +137,32 @@ const PreferredCollaborationType = () => {
                     <span className="text-gray-600 font-medium">No, I'm not interested</span>
                   </label>
                 </div>
+              </div>
+            </div>
+
+            <div className="rounded-lg bg-white p-3 shadow-lg sm:p-4">
+              <h3 className="mb-1 text-sm font-semibold text-gray-900 sm:text-xl">Gender</h3>
+              <p className="mb-3 text-xs text-gray-600">
+                Campaigns that ask for a gender only email creators who match.
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                {genderOptions.map((option) => {
+                  const active = selectedGender === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      onClick={() => handleGenderChange(option.id)}
+                      className={`rounded-lg border p-2 text-left text-xs ${
+                        active
+                          ? "border-indigo-500 bg-indigo-50"
+                          : "border-gray-200 bg-white hover:border-indigo-200"
+                      }`}
+                    >
+                      <span className="text-gray-800">{option.label}</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 

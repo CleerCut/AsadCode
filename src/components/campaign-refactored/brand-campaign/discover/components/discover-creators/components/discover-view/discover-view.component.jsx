@@ -201,6 +201,8 @@ const DiscoverView = ({
             <NotFound
               title="No Creators Found"
               description="Try adjusting your search or filters."
+              showAnimation={false}
+              className="bg-white"
             />
           ) : (
             <div className="space-y-4">
@@ -226,6 +228,8 @@ const DiscoverView = ({
             <NotFound
               title="No Creators Found"
               description="No creators found. Try adjusting your search or filters."
+              showAnimation={false}
+              className="bg-white"
             />
           ) : nicheCategories.length === 0 ? (
             <div className="space-y-4">

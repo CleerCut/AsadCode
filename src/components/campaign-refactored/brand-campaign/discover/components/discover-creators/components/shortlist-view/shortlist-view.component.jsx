@@ -105,6 +105,8 @@ const ShortlistView = ({
         <NotFound
           title="No Creators Found"
           description="No creators found. Try adjusting your search or filters."
+          showAnimation={false}
+          className="bg-white"
         />
       ) : (
         <CreatorGrid
