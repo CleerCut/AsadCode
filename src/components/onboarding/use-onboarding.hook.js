@@ -24,6 +24,7 @@ import ROLES from "@/common/constants/role.constant";
 import { isLoginVerified } from "@/common/utils/access-token.util";
 import {
   clearOnboardingClientStorage,
+  clearStoredAdminIdentity,
   getOnboardingEmail,
   getResumeOnboardingStep,
   getUser,
@@ -102,7 +103,8 @@ export default function useOnboarding() {
   );
 
   const loggedInUser = getUser();
-  const isAdminUser = loggedInUser?.role === ROLES.ADMIN;
+  const hasValidSession = isLoginVerified();
+  const isAdminUser = hasValidSession && loggedInUser?.role === ROLES.ADMIN;
   const resolvedEmail = useMemo(
     () =>
       isAdminUser
@@ -160,11 +162,15 @@ export default function useOnboarding() {
       return;
     }
 
-    const user = getUser();
+    let user = getUser();
     if (!t && user?.role === ROLES.ADMIN) {
-      clearOnboardingClientStorage();
-      router.push("/admin/dashboard");
-      return;
+      if (isLoginVerified()) {
+        clearOnboardingClientStorage();
+        router.push("/admin/dashboard");
+        return;
+      }
+      clearStoredAdminIdentity();
+      user = getUser();
     }
     const resumeStep = getResumeOnboardingStep(user);
     if (user?.role === ROLES.CREATOR) {
@@ -254,7 +260,10 @@ export default function useOnboarding() {
       setShowUnfinishedOnboardingModal(false);
       if (isLoginVerified()) {
         router.push("/admin/dashboard");
+        return;
       }
+      clearStoredAdminIdentity();
+      dispatch(resetOnboardingSession());
       return;
     }
 

@@ -7,6 +7,7 @@ import {
   isShowcaseUploadAllowedPath,
 } from "@/common/utils/creator-showcase.util";
 import { buildLoginUrl, buildReturnTo } from "@/common/utils/return-to.util";
+import ROLES from "@/common/constants/role.constant";
 import { getUser, isOnboardingCompleted } from "@/common/utils/users.util";
 import { usePathname, useRouter } from "next/navigation";
 import PropTypes from "prop-types";
@@ -34,6 +35,10 @@ export default function Private({ component }) {
         return;
       }
       const user = getUser();
+      if (user?.role === ROLES.ADMIN) {
+        router.push("/admin/dashboard");
+        return;
+      }
       if (user && !isOnboardingCompleted(user)) {
         router.push("/onboarding");
         return;

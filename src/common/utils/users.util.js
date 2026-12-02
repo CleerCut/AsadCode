@@ -48,6 +48,33 @@ const isAdminOnboardingEmail = (email) => {
   return Boolean(adminEmail && candidate && adminEmail === candidate);
 };
 
+/** Drop a leftover admin profile when there is no valid login session. */
+export const clearStoredAdminIdentity = () => {
+  if (typeof window !== "object") return;
+  const user = getUser();
+  if (user?.role !== ROLES.ADMIN) return;
+  const adminEmail = String(user.email || "").trim().toLowerCase();
+  try {
+    localStorage.removeItem("user");
+    localStorage.removeItem("token");
+    const storedEmail = localStorage.getItem("email");
+    if (storedEmail && storedEmail.trim().toLowerCase() === adminEmail) {
+      localStorage.removeItem("email");
+    }
+  } catch {
+    // ignore quota / private mode
+  }
+  try {
+    const sessionEmail = sessionStorage.getItem("onboarding_email");
+    if (sessionEmail && sessionEmail.trim().toLowerCase() === adminEmail) {
+      sessionStorage.removeItem("onboarding_email");
+    }
+  } catch {
+    // ignore quota / private mode
+  }
+  clearAdminSession();
+};
+
 export const persistOnboardingEmail = (email) => {
   if (typeof window !== "object") return;
   const normalized = String(email || "").trim();
