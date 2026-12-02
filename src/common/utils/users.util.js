@@ -40,10 +40,19 @@ export const clearOnboardingClientStorage = () => {
   }
 };
 
+const isAdminOnboardingEmail = (email) => {
+  const user = getUser();
+  if (user?.role !== ROLES.ADMIN) return false;
+  const adminEmail = String(user.email || "").trim().toLowerCase();
+  const candidate = String(email || "").trim().toLowerCase();
+  return Boolean(adminEmail && candidate && adminEmail === candidate);
+};
+
 export const persistOnboardingEmail = (email) => {
   if (typeof window !== "object") return;
   const normalized = String(email || "").trim();
   if (!normalized || normalized === "undefined") return;
+  if (isAdminOnboardingEmail(normalized)) return;
   if (window.localStorage) {
     window.localStorage.setItem("email", normalized);
   }
@@ -60,18 +69,28 @@ export const getOnboardingEmail = () => {
   }
   const stored = window.localStorage?.getItem("email");
   if (stored && stored !== "undefined") {
+    if (isAdminOnboardingEmail(stored)) {
+      clearOnboardingClientStorage();
+      return undefined;
+    }
     return stored;
   }
   try {
     const sessionEmail = window.sessionStorage?.getItem("onboarding_email");
     if (sessionEmail && sessionEmail !== "undefined") {
+      if (isAdminOnboardingEmail(sessionEmail)) {
+        clearOnboardingClientStorage();
+        return undefined;
+      }
       persistOnboardingEmail(sessionEmail);
       return sessionEmail;
     }
   } catch {
     // ignore
   }
-  const userEmail = getUser()?.email;
+  const user = getUser();
+  if (user?.role === ROLES.ADMIN) return undefined;
+  const userEmail = user?.email;
   if (userEmail) {
     persistOnboardingEmail(userEmail);
     return userEmail;
