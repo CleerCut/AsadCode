@@ -88,7 +88,13 @@ const api = (headers = null) => {
 
       if (error.response?.status === 401) {
         const reqUrl401 = String(error.config?.url || "");
+        const path401 =
+          typeof window !== "undefined" ? window.location.pathname || "" : "";
         if (reqUrl401.includes("/auth/impersonate/exit")) {
+          return Promise.reject(error);
+        }
+        if (path401.startsWith("/onboarding") && reqUrl401.includes("/upload")) {
+          enqueueSnackbar(message, { variant: "error" });
           return Promise.reject(error);
         }
         redirectToLoginOnce();

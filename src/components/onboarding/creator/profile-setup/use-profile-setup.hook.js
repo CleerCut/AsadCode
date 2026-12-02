@@ -486,7 +486,9 @@ export default function useProfileSetup({ onNext, onCreatorTypeChange }) {
 
   const uploadProfilePhoto = async (file) => {
     setProfilePhotoLoading(true);
-    const result = await dispatch(uploadSingleFile({ file, folder: "creator" }));
+    const result = await dispatch(
+      uploadSingleFile({ file, folder: "creator", onboarding: true })
+    );
     setProfilePhotoLoading(false);
     if (uploadSingleFile.fulfilled.match(result)) {
       return result.payload?.url || null;
@@ -545,7 +547,9 @@ export default function useProfileSetup({ onNext, onCreatorTypeChange }) {
 
       setMiniLoading(index, true);
 
-      const result = await dispatch(uploadSingleFile({ file, folder: "creator" }));
+      const result = await dispatch(
+      uploadSingleFile({ file, folder: "creator", onboarding: true })
+    );
 
       if (uploadSingleFile.fulfilled.match(result) && result.payload?.url) {
         const next = [...(miniProfilePictures || [null, null, null])];
