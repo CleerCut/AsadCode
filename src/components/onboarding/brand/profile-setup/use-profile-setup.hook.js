@@ -221,6 +221,7 @@ export default function useBrandProfileSetup({ onNext, isActive = true }) {
       uploadSingleFile({
         file,
         folder: "brand",
+        onboarding: true,
       })
     );
 

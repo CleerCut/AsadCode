@@ -34,13 +34,15 @@ const initialState = {
 
 export const uploadSingleFile = createAsyncThunk(
   "uploadSingleFile",
-  async ({ file, folder }, thunkAPI) => {
+  async ({ file, folder, onboarding }, thunkAPI) => {
     try {
       const formData = new FormData();
       formData.append("file", file);
       formData.append("folder", folder);
 
-      const response = await uploadFileService.uploadSingleFile(formData);
+      const response = onboarding
+        ? await uploadFileService.uploadOnboardingFile(formData)
+        : await uploadFileService.uploadSingleFile(formData);
       if (response.success) {
         return response.data;
       }
