@@ -110,7 +110,7 @@ const ProfileSetup = ({ onNext, onCreatorTypeChange }) => {
     >
           <div className="grid gap-3 lg:grid-cols-2">
             {/* Left Column */}
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {/* Creator Type */}
               <div className="rounded-lg border border-gray-200 bg-white p-3">
                 <h3 className="text-sm font-semibold text-gray-900 mb-1">
@@ -346,9 +346,9 @@ const ProfileSetup = ({ onNext, onCreatorTypeChange }) => {
             </div>
 
             {/* Right Column */}
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {/* Creator Card Preview */}
-              <div className="flex justify-center items-center">
+              <div className="flex w-full min-w-0 items-center justify-center overflow-hidden">
                 <CreatorCard
                   creator={creatorCardPreviewData}
                   creatorType={creatorType}

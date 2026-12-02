@@ -59,7 +59,9 @@ export default function CustomInput({
     getInputEndAdornment,
     borderErrorStyle,
     borderSuccessStyle,
-  } = useCustomInput(onChange, type, endIcon);
+    assignInputRef,
+    blockNumberKeyStep,
+  } = useCustomInput(onChange, type, endIcon, customRef);
 
   return (
     <div
@@ -76,7 +78,10 @@ export default function CustomInput({
           {...(register && register(`${name}`))}
           {...(onClick && { onClick })}
           {...(onKeyPress && { onKeyPress })}
-          {...(onKeyDown && { onKeyDown })}
+          onKeyDown={(event) => {
+            blockNumberKeyStep(event);
+            onKeyDown?.(event);
+          }}
           name={name}
           onFocus={onFocus}
           autoFocus={autoFocus}
@@ -94,7 +99,7 @@ export default function CustomInput({
               defaultValue,
             })}
           {...(value !== null && value !== undefined && { value })}
-          {...(customRef && { inputRef: customRef })}
+          inputRef={assignInputRef}
           disabled={disabled}
           variant="outlined"
           startAdornment={

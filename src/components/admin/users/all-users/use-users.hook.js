@@ -39,6 +39,7 @@ function useUsers() {
   const [selectedUsers, setSelectedUsers] = useState([]);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
+  const [isDeletingUser, setIsDeletingUser] = useState(false);
   const [openImpersonateModal, setOpenImpersonateModal] = useState(false);
   const [userToImpersonate, setUserToImpersonate] = useState(null);
   const [isImpersonatingUser, setIsImpersonatingUser] = useState(false);
@@ -211,17 +212,22 @@ function useUsers() {
   );
 
   const handleConfirmDelete = useCallback(() => {
-    if (!userToDelete?.id) {
+    if (!userToDelete?.id || isDeletingUser) {
       return;
     }
-    dispatch(adminDeleteUser(userToDelete.id)).then((result) => {
-      if (adminDeleteUser.fulfilled.match(result)) {
-        setOpenDeleteModal(false);
-        setUserToDelete(null);
-        fetchUsers();
-      }
-    });
-  }, [dispatch, userToDelete, fetchUsers]);
+    setIsDeletingUser(true);
+    dispatch(adminDeleteUser(userToDelete.id))
+      .then((result) => {
+        if (adminDeleteUser.fulfilled.match(result)) {
+          setOpenDeleteModal(false);
+          setUserToDelete(null);
+          fetchUsers();
+        }
+      })
+      .finally(() => {
+        setIsDeletingUser(false);
+      });
+  }, [dispatch, fetchUsers, isDeletingUser, userToDelete]);
 
   const handleActionClick = useCallback(
     (actionKey, row) => {
@@ -434,6 +440,7 @@ function useUsers() {
     openDeleteModal,
     setOpenDeleteModal,
     userToDelete,
+    isDeletingUser,
     openImpersonateModal,
     setOpenImpersonateModal,
     userToImpersonate,

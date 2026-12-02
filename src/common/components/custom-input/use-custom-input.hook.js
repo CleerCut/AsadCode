@@ -2,10 +2,11 @@
 
 import { Visibility, VisibilityOff } from "@mui/icons-material";
 import { IconButton } from "@mui/material";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
-export default function useCustomInput(onChange, type, endIcon) {
+export default function useCustomInput(onChange, type, endIcon, customRef) {
   const [showPassword, setShowPassword] = useState(false);
+  const [inputNode, setInputNode] = useState(null);
 
   const borderErrorStyle = {
     border: "1px solid red",
@@ -24,6 +25,36 @@ export default function useCustomInput(onChange, type, endIcon) {
       onChange(e);
     }
   };
+
+  const assignInputRef = useCallback(
+    (node) => {
+      setInputNode(node);
+      if (!customRef) return;
+      if (typeof customRef === "function") {
+        customRef(node);
+        return;
+      }
+      customRef.current = node;
+    },
+    [customRef]
+  );
+
+  useEffect(() => {
+    if (!inputNode || type !== "number") return undefined;
+    const stopNumberScroll = (event) => {
+      event.preventDefault();
+      inputNode.blur();
+    };
+    inputNode.addEventListener("wheel", stopNumberScroll, { passive: false });
+    return () => inputNode.removeEventListener("wheel", stopNumberScroll);
+  }, [inputNode, type]);
+
+  const blockNumberKeyStep = useCallback((event) => {
+    if (type !== "number") return;
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+    }
+  }, [type]);
 
   const getInputEndAdornment = useCallback(() => {
     if (type === "password") {
@@ -49,6 +80,8 @@ export default function useCustomInput(onChange, type, endIcon) {
   return {
     showPassword,
     inputChangeHandler,
+    assignInputRef,
+    blockNumberKeyStep,
     getInputEndAdornment,
     borderErrorStyle,
     borderSuccessStyle,

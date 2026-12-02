@@ -81,7 +81,7 @@ const CreatorCard = ({
     <div
       className={`relative flex flex-shrink-0 flex-col snap-start ${
         isShortlist || isApplicationsTab
-          ? "h-full min-h-0 w-full self-stretch"
+          ? "h-full min-h-0 w-full min-w-0 self-stretch"
           : "w-[18rem]"
       } rounded-lg shadow-sm hover:shadow-md transition-shadow duration-200 ${
         onCreatorPreview ? "cursor-pointer" : "cursor-default"
@@ -139,7 +139,7 @@ const CreatorCard = ({
       </div>
 
       <div
-        className={`relative z-[1] flex flex-col px-4 pb-4 ${
+        className={`relative z-[1] flex min-w-0 flex-col px-4 pb-4 ${
           isShortlist || isApplicationsTab ? "min-h-0 flex-1" : ""
         }`}
       >
@@ -170,7 +170,7 @@ const CreatorCard = ({
         <div className="flex flex-col gap-3 my-4">
           <div className="text-center">
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mb-1">
-              <h4 className="text-sm font-semibold leading-snug text-gray-900 m-0">
+              <h4 className="m-0 min-w-0 break-words text-sm font-semibold leading-snug text-gray-900 [overflow-wrap:anywhere]">
                 {creator.name}
               </h4>
               {showRating ? (
@@ -208,7 +208,7 @@ const CreatorCard = ({
           </div>
 
           {isApplicationsTab ? (
-            <p className="min-h-[3rem] line-clamp-3 text-center text-xs">
+            <p className="min-h-[3rem] line-clamp-3 break-words text-center text-xs [overflow-wrap:anywhere]">
               {applicationMessage ? (
                 <span className="text-gray-500">{applicationMessage}</span>
               ) : (
@@ -216,14 +216,16 @@ const CreatorCard = ({
               )}
             </p>
           ) : (
-            <p className="min-h-[3rem] line-clamp-3 text-center text-xs text-gray-500">
+            <p className="min-h-[3rem] line-clamp-3 break-words text-center text-xs text-gray-500 [overflow-wrap:anywhere]">
               {creator.bio || creator.tagline || ""}
             </p>
           )}
 
           {creator.id === "onboarding-preview" && creator.longBio && (
-            <div className="text-center bg-gray-100 p-2 rounded-lg">
-              <p className="line-clamp-2 text-xs text-gray-500 break-words">{creator.longBio}</p>
+            <div className="min-w-0 overflow-hidden rounded-lg bg-gray-100 p-2 text-center">
+              <p className="line-clamp-2 break-words text-xs text-gray-500 [overflow-wrap:anywhere]">
+                {creator.longBio}
+              </p>
             </div>
           )}
         </div>

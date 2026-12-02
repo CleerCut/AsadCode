@@ -46,7 +46,7 @@ const BrandProfile = ({ onNext, isActive = true }) => {
     >
           <div className="grid gap-3 lg:grid-cols-2">
             {/* Left Column */}
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {/* Brand Information */}
               <div className="rounded-lg border border-gray-200 bg-white p-3">
                 <h3 className="text-sm font-semibold text-gray-900 mb-4">
@@ -167,9 +167,9 @@ const BrandProfile = ({ onNext, isActive = true }) => {
             </div>
 
             {/* Right Column */}
-            <div className="space-y-4">
+            <div className="min-w-0 space-y-4">
               {/* Live Preview */}
-              <div className="rounded-lg border border-gray-200 bg-white p-3">
+              <div className="min-w-0 overflow-hidden rounded-lg border border-gray-200 bg-white p-3">
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-semibold text-gray-900">Live Preview</h3>
                   <div className="flex items-center text-xs text-gray-500">
@@ -179,7 +179,7 @@ const BrandProfile = ({ onNext, isActive = true }) => {
                 </div>
 
                 {/* Brand Profile Card Preview */}
-                <div className="bg-primary rounded-lg p-6 text-center">
+                <div className="min-w-0 overflow-hidden bg-primary rounded-lg p-6 text-center">
                   <div className="relative inline-block mb-4">
                     {brandLogoPreview || brandLogo ? (
                       <img
@@ -197,15 +197,15 @@ const BrandProfile = ({ onNext, isActive = true }) => {
                     </div>
                   </div>
 
-                  <h4 className="font-semibold text-white mb-1">
+                  <h4 className="mb-1 break-words font-semibold text-white [overflow-wrap:anywhere]">
                     {getValues("brandName") || "Your Brand Name"}
                   </h4>
-                  <p className="text-xs text-white mb-3">
+                  <p className="mb-3 break-words text-xs text-white [overflow-wrap:anywhere]">
                     {getValues("websiteUrl") || "example.com"}
                   </p>
 
                   {description && (
-                    <p className="text-xs text-black bg-gray-100 p-3 rounded-lg mb-3 text-left">
+                    <p className="mb-3 break-words rounded-lg bg-gray-100 p-3 text-left text-xs text-black [overflow-wrap:anywhere]">
                       {description}
                     </p>
                   )}
