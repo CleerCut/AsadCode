@@ -3,7 +3,7 @@ import CustomInput from "@/common/components/custom-input/custom-input.component
 import DeleteConfirmationModal from "@/common/components/delete-confirmation-modal/delete-confirmation-modal.component";
 import { Skeleton } from "@/common/components/loader/skeleton-loader.component";
 import { AddCircle, Delete, Edit, MoreVert } from "@mui/icons-material";
-import { Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import useShortlistSidebar from "./use-shortlist-sidebar.hook";
 
 function ShortlistSidebar({
@@ -16,6 +16,7 @@ function ShortlistSidebar({
   newShortlistName,
   setNewShortlistName,
   shortlistState,
+  isCreatingShortlist = false,
   onCloseDrawer,
 }) {
   const {
@@ -73,15 +74,9 @@ function ShortlistSidebar({
         <CustomButton
           text="Create New Shortlist"
           className="btn-primary w-full !h-8 sm:!h-9 !text-xs sm:!text-sm font-medium"
-          startIcon={
-            shortlistState.createShortlist.isLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <AddCircle className="w-4 h-4" />
-            )
-          }
+          startIcon={<AddCircle className="w-4 h-4" />}
           onClick={handleCreateClick}
-          disabled={shortlistState.createShortlist.isLoading}
+          disabled={isCreatingShortlist || isCreatingNew}
         />
       </div>
 
@@ -96,9 +91,9 @@ function ShortlistSidebar({
                 onChange={(e) => setNewShortlistName(e.target.value)}
                 placeholder="Enter shortlist name"
                 autoFocus={true}
-                disabled={shortlistState.createShortlist.isLoading}
+                disabled={isCreatingShortlist}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !shortlistState.createShortlist.isLoading) {
+                  if (e.key === "Enter" && !isCreatingShortlist) {
                     e.preventDefault();
                     handleSaveCreate();
                   }
@@ -109,27 +104,29 @@ function ShortlistSidebar({
                 }}
               />
             </div>
-            <div className="mb-3 rounded-md bg-indigo-50 px-2 py-1.5 text-[10px] leading-snug text-indigo-700 sm:text-xs">
-              Tap Save, or use Enter / Esc on a keyboard
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-2">
-              <CustomButton
+            <div className="flex items-center justify-end gap-2">
+              <button
                 type="button"
-                text="Cancel"
-                className="btn-outline order-2 w-full sm:order-1 sm:w-auto sm:min-w-[106px]"
                 onClick={handleCancelCreate}
-                disabled={shortlistState.createShortlist.isLoading}
-              />
-              <CustomButton
+                disabled={isCreatingShortlist}
+                aria-label="Cancel"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <X className="h-4 w-4" />
+              </button>
+              <button
                 type="button"
-                text="Save"
-                className="btn-primary order-1 w-full sm:order-2 sm:w-auto sm:min-w-[106px]"
                 onClick={handleSaveCreate}
-                disabled={
-                  shortlistState.createShortlist.isLoading || !String(newShortlistName || "").trim()
-                }
-                loading={shortlistState.createShortlist.isLoading}
-              />
+                disabled={isCreatingShortlist || !String(newShortlistName || "").trim()}
+                aria-label="Create shortlist"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {isCreatingShortlist ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Check className="h-4 w-4" />
+                )}
+              </button>
             </div>
           </div>
         )}
@@ -183,27 +180,31 @@ function ShortlistSidebar({
                         }}
                       />
                     </div>
-                    <div className="mb-3 rounded-md bg-indigo-50 px-2 py-1.5 text-[10px] leading-snug text-indigo-700 sm:text-xs">
-                      Tap Save, or use Enter / Esc on a keyboard
-                    </div>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:gap-2">
-                      <CustomButton
+                    <div className="flex items-center justify-end gap-2">
+                      <button
                         type="button"
-                        text="Cancel"
-                        className="btn-outline order-2 w-full sm:order-1 sm:w-auto sm:min-w-[106px]"
                         onClick={handleCancelEdit}
                         disabled={shortlistState.updateShortlist.isLoading}
-                      />
-                      <CustomButton
+                        aria-label="Cancel"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                      <button
                         type="button"
-                        text="Save"
-                        className="btn-primary order-1 w-full sm:order-2 sm:w-auto sm:min-w-[106px]"
                         onClick={handleSaveEdit}
                         disabled={
                           shortlistState.updateShortlist.isLoading || !String(editName || "").trim()
                         }
-                        loading={shortlistState.updateShortlist.isLoading}
-                      />
+                        aria-label="Save shortlist name"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                      >
+                        {shortlistState.updateShortlist.isLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Check className="h-4 w-4" />
+                        )}
+                      </button>
                     </div>
                   </div>
                 ) : (

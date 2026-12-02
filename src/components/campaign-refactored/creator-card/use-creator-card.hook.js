@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import useGetplatform from "@/common/hooks/use-social-platform.hook";
 import { HIDDEN_PLATFORM_KEYS } from "@/common/utils/creator-platforms.utils";
 import { getPlatformProfileUrl } from "@/common/utils/platform.utils";
@@ -16,6 +16,7 @@ export const useCreatorCard = ({
   onViewNotesClick,
 }) => {
   const { getPlatformIcon } = useGetplatform();
+  const [isUnsaving, setIsUnsaving] = useState(false);
 
   const handleCardClick = () => {
     if (isBulkMode) {
@@ -30,13 +31,21 @@ export const useCreatorCard = ({
     onCreatorToggle?.(creator.id);
   };
 
-  const handleSaveClick = (e) => {
+  const handleSaveClick = async (e) => {
     e.stopPropagation();
+    if (isUnsaving) return;
+
     if (isShortlist) {
-      onRemoveFromShortlist?.(creator.id);
-    } else {
-      onSaveToShortlist?.(creator);
+      setIsUnsaving(true);
+      try {
+        await onRemoveFromShortlist?.(creator.id);
+      } finally {
+        setIsUnsaving(false);
+      }
+      return;
     }
+
+    onSaveToShortlist?.(creator);
   };
 
   const handleInviteClickInternal = (e) => {
@@ -139,6 +148,7 @@ export const useCreatorCard = ({
     handleCardClick,
     handleSelectionToggle,
     handleSaveClick,
+    isUnsaving,
     handleInviteClickInternal,
     handleReinstateClickInternal,
     handleViewNotesClickInternal,

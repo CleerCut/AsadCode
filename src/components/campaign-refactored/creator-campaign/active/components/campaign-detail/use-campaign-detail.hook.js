@@ -6,7 +6,10 @@ import {
   COLLABORATION_TYPE,
 } from "@/common/constants/campaign.constant";
 import { getUser } from "@/common/utils/users.util";
-import { getBrandDisplayNameForContract } from "@/common/utils/brand-display.util";
+import {
+  getBrandCompanyName,
+  getBrandDisplayNameForContract,
+} from "@/common/utils/brand-display.util";
 import useCreatorTimeline from "../creator-timeline/use-creator-timeline.hook";
 import useMessageThread from "@/components/campaign-refactored/shared/message-thread-modal/use-message-thread.hook";
 
@@ -72,9 +75,13 @@ export default function useCampaignDetail(selectedCampaign) {
     () => ({
       id: brandId,
       name:
-        campaign?.campaign?.created_by?.first_name && campaign?.campaign?.created_by?.last_name
-          ? `${campaign.campaign.created_by.first_name} ${campaign.campaign.created_by.last_name}`
-          : campaign?.brand || "Brand",
+        getBrandCompanyName(
+          campaign?.campaign?.created_by,
+          campaign?.application?.brand,
+          campaign?.contract?.brand
+        ) ||
+        (typeof campaign?.brand === "string" ? campaign.brand : "") ||
+        "Brand",
       avatar: campaign?.campaign?.created_by?.profile_photo_url,
       isOnline: true,
     }),

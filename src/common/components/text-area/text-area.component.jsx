@@ -2,9 +2,56 @@
 
 import { TextareaAutosize } from "@mui/material";
 import PropTypes from "prop-types";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import FieldError from "../field-error/field-error.component";
 import FieldLabel from "../field-label/field-label.component";
+
+function escapeEditorText(text) {
+  return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function toEditorHtml(text) {
+  if (!text) return "";
+  return escapeEditorText(text).replace(/\n/g, "<br>");
+}
+
+function readEditorText(node) {
+  if (!node) return "";
+  if (node.childNodes.length === 1 && node.childNodes[0].nodeName === "BR") return "";
+
+  let text = "";
+  node.childNodes.forEach((child) => {
+    if (child.nodeType === Node.TEXT_NODE) {
+      text += child.nodeValue || "";
+      return;
+    }
+    if (child.nodeName === "BR") {
+      text += "\n";
+      return;
+    }
+    if (child.nodeName === "DIV" || child.nodeName === "P") {
+      if (text && !text.endsWith("\n")) text += "\n";
+      text += readEditorText(child);
+      return;
+    }
+    text += readEditorText(child);
+  });
+
+  return text.replace(/\u00a0/g, " ");
+}
+
+function insertPlainText(text) {
+  const selection = window.getSelection();
+  if (!selection || selection.rangeCount === 0) return;
+  const range = selection.getRangeAt(0);
+  range.deleteContents();
+  const textNode = document.createTextNode(text);
+  range.insertNode(textNode);
+  range.setStartAfter(textNode);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
 
 export default function TextArea({
   placeholder = "",
@@ -29,39 +76,45 @@ export default function TextArea({
   customRef = null,
   leadingContent = null,
 }) {
-  const leadingRef = useRef(null);
-  const [leadingIndentPx, setLeadingIndentPx] = useState(0);
+  const editorRef = useRef(null);
+  const [editorHtml, setEditorHtml] = useState(() => toEditorHtml(value || ""));
+  const [editorFocused, setEditorFocused] = useState(false);
   const hasLeadingContent = Boolean(leadingContent);
 
-  useEffect(() => {
-    if (!hasLeadingContent) {
-      setLeadingIndentPx(0);
-      return undefined;
+  useLayoutEffect(() => {
+    if (!hasLeadingContent) return;
+    const node = editorRef.current;
+    if (!node) return;
+    const nextValue = value || "";
+    if (readEditorText(node) === nextValue) return;
+    node.textContent = nextValue;
+    setEditorHtml(toEditorHtml(nextValue));
+  }, [hasLeadingContent, value]);
+
+  const emitEditorValue = () => {
+    const nextValue = readEditorText(editorRef.current);
+    onChange?.({ target: { name, value: nextValue } });
+  };
+
+  const handleEditorKeyDown = (event) => {
+    if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      insertPlainText("\n");
+      emitEditorValue();
+      return;
     }
+    onKeyDown?.(event);
+  };
 
-    const node = leadingRef.current;
-    if (!node || typeof ResizeObserver === "undefined") {
-      setLeadingIndentPx(128);
-      return undefined;
-    }
+  const handleEditorPaste = (event) => {
+    event.preventDefault();
+    insertPlainText(event.clipboardData.getData("text/plain"));
+    emitEditorValue();
+  };
 
-    const updateIndent = () => {
-      setLeadingIndentPx(Math.ceil(node.getBoundingClientRect().width) + 10);
-    };
-
-    updateIndent();
-    const observer = new ResizeObserver(updateIndent);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasLeadingContent, leadingContent]);
-
-  const textareaClassName = hasLeadingContent
-    ? `w-full resize-none rounded-md border-0 bg-transparent px-2.5 pb-2 pt-2 text-xs font-normal normal-case leading-6 text-text-black outline-none placeholder:text-gray-400 hover:border-0 focus:border-0 focus:outline-none disabled:cursor-not-allowed disabled:opacity-60 ${
-        errors && errors[name] ? "error-field" : ""
-      } ${className} ${!disabled || "disabled-input"}`
-    : `input-field default-input min hover:border-text-dark-gray focus:border-[1px] focus:border-text-dark-gray ${
-        errors && errors[name] && "error-field"
-      } ${className} ${!disabled || "disabled-input"} `;
+  const textareaClassName = `input-field default-input min hover:border-text-dark-gray focus:border-[1px] focus:border-text-dark-gray ${
+    errors && errors[name] && "error-field"
+  } ${className} ${!disabled || "disabled-input"} `;
 
   return (
     <div
@@ -86,41 +139,60 @@ export default function TextArea({
       >
         {hasLeadingContent ? (
           <div
-            ref={leadingRef}
-            className="pointer-events-none absolute left-2.5 top-2 z-10"
-            aria-hidden={false}
+            className="whitespace-pre-wrap break-words px-2.5 py-2 text-xs font-normal normal-case leading-6 text-text-black"
+            style={{
+              minHeight: `${minRows * 24 + 16}px`,
+              maxHeight: `${maxRows * 24 + 16}px`,
+              overflowY: "auto",
+            }}
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                event.preventDefault();
+                editorRef.current?.focus();
+              }
+            }}
           >
-            {leadingContent}
+            <span className="pointer-events-none mr-1.5 inline-block align-top">{leadingContent}</span>
+            {!editorFocused && !(value || "") ? (
+              <span className="pointer-events-none text-gray-400">{placeholder}</span>
+            ) : null}
+            <span
+              ref={editorRef}
+              role="textbox"
+              aria-multiline="true"
+              aria-placeholder={placeholder}
+              contentEditable={!disabled && !readOnly}
+              suppressContentEditableWarning
+              dangerouslySetInnerHTML={{ __html: editorHtml }}
+              className="whitespace-pre-wrap break-words outline-none"
+              onInput={emitEditorValue}
+              onKeyDown={handleEditorKeyDown}
+              onPaste={handleEditorPaste}
+              onFocus={() => setEditorFocused(true)}
+              onBlur={(event) => {
+                setEditorFocused(false);
+                onBlur?.(event);
+              }}
+            />
           </div>
-        ) : null}
-
-        <TextareaAutosize
-          {...(register && register(`${name}`))}
-          name={name}
-          {...(customRef && { ref: customRef })}
-          minRows={minRows}
-          maxRows={maxRows}
-          placeholder={placeholder}
-          className={textareaClassName}
-          style={
-            hasLeadingContent
-              ? {
-                  textIndent: leadingIndentPx || 128,
-                  border: "none",
-                  borderWidth: 0,
-                  outline: "none",
-                  boxShadow: "none",
-                }
-              : undefined
-          }
-          {...(!register && defaultValue != null && { defaultValue })}
-          {...(!register && value != null && { value })}
-          {...(!register && onChange && { onChange })}
-          onKeyDown={onKeyDown}
-          readOnly={readOnly}
-          disabled={disabled}
-          {...(onBlur && { onBlur })}
-        />
+        ) : (
+          <TextareaAutosize
+            {...(register && register(`${name}`))}
+            name={name}
+            {...(customRef && { ref: customRef })}
+            minRows={minRows}
+            maxRows={maxRows}
+            placeholder={placeholder}
+            className={textareaClassName}
+            {...(!register && defaultValue != null && { defaultValue })}
+            {...(!register && value != null && { value })}
+            {...(!register && onChange && { onChange })}
+            onKeyDown={onKeyDown}
+            readOnly={readOnly}
+            disabled={disabled}
+            {...(onBlur && { onBlur })}
+          />
+        )}
         {errors && errors[name] && (
           <FieldError className="mt-1 normal-case" error={errors[name].message} />
         )}

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { getUserConversations } from "@/provider/features/chat/chat.slice";
 import { getUser } from "@/common/utils/users.util";
+import { getBrandCompanyName } from "@/common/utils/brand-display.util";
 import { avatar } from "@/common/constants/auth.constant";
 
 function useChatList(selectedChatId, setSelectedChatId, activeTab) {
@@ -98,7 +99,10 @@ function useChatList(selectedChatId, setSelectedChatId, activeTab) {
 
       return {
         id: conversation.id,
-        name: `${otherUser.first_name || ""} ${otherUser.last_name || ""}`.trim() || "User",
+        name:
+          (!isUserBrand ? getBrandCompanyName(otherUser) : "") ||
+          `${otherUser.first_name || ""} ${otherUser.last_name || ""}`.trim() ||
+          "User",
         message: conversation.last_message || "No messages yet",
         time: conversation.last_message_at ? formatTime(conversation.last_message_at) : "",
         avatar:

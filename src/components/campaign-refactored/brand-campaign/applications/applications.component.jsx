@@ -153,6 +153,10 @@ function BrandApplicationsContent({ onSwitchToRejected }) {
         onHireClick={handleHireClick}
         onRejectClick={handleRejectClick}
         onMessageClick={handleMessageClick}
+        messageCampaignId={
+          selectedCampaign?.id || selectedCreator?.campaign_id || selectedCreator?.campaign?.id
+        }
+        messageCounterpartId={selectedCreator?.creator?.id || selectedCreator?.id}
         onClearCreator={handleClearCreator}
         showProfileClose={viewMode === "board"}
         isIndividualCreator={rightPaneState.isIndividualCreator}

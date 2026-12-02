@@ -3,8 +3,10 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
 import Modal from "@/common/components/modal/modal.component";
 import { CAMPAIGN_TYPE, COLLABORATION_TYPE } from "@/common/constants/campaign.constant";
-import { Calendar, RefreshCw, User, UserPlus, Users } from "lucide-react";
+import { MESSAGE_TEMPLATE_LOCKED_GREETING } from "@/common/constants/message-template.constant";
+import { Calendar, LayoutTemplate, Lock, RefreshCw, User, UserPlus, Users } from "lucide-react";
 import { useState } from "react";
+import MessageTemplatesModal from "../message-templates-modal/message-templates-modal.component";
 import useInvitationModal from "./use-invitation-modal.hook";
 import TextArea from "@/common/components/text-area/text-area.component";
 
@@ -32,6 +34,12 @@ const InvitationModal = ({
     handleSubmit,
     handleBulkSubmit,
     resetForm,
+    showTemplatesModal,
+    templateDraft,
+    openTemplatesModal,
+    openSaveTemplate,
+    closeTemplatesModal,
+    handleTemplateSelect,
   } = useInvitationModal({ isOpen, onRefreshCampaigns });
 
   const handleTypeChange = (type) => {
@@ -270,37 +278,80 @@ const InvitationModal = ({
         )}
 
         <div>
-          <label className="mb-2 block text-xs font-medium text-gray-700">
-            {invitationType === COLLABORATION_TYPE.INDIVIDUAL_CREATOR ? (
-              <>
-                Message <span className="text-red-500">*</span>
-              </>
-            ) : (
-              "Custom Message (Optional)"
+          <div className="mb-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <label className="block text-xs font-medium text-gray-700">
+              {invitationType === COLLABORATION_TYPE.INDIVIDUAL_CREATOR ? (
+                <>
+                  Message <span className="text-red-500">*</span>
+                </>
+              ) : (
+                "Custom Message (Optional)"
+              )}
+            </label>
+            {isBulkInvite && (
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                <button
+                  type="button"
+                  onClick={openTemplatesModal}
+                  disabled={isSending}
+                  className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md border border-primary/20 bg-primary/10 px-2 text-primary transition-colors hover:border-primary/30 hover:bg-primary/15 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                >
+                  <LayoutTemplate className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span className="text-[10px] font-semibold leading-none sm:text-xs">Templates</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={openSaveTemplate}
+                  disabled={isSending}
+                  className="inline-flex h-8 w-full items-center justify-center rounded-md border border-gray-200 bg-white px-2 text-[10px] font-semibold text-gray-700 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:text-xs"
+                >
+                  Save template
+                </button>
+              </div>
             )}
-          </label>
+          </div>
 
           <TextArea
             {...register("customMessage")}
             name="customMessage"
             placeholder={
-              invitationType === COLLABORATION_TYPE.INDIVIDUAL_CREATOR
-                ? "Start the conversation"
-                : "Add a personal message to your invitation"
+              isBulkInvite
+                ? "Type the rest of the invite"
+                : invitationType === COLLABORATION_TYPE.INDIVIDUAL_CREATOR
+                  ? "Start the conversation"
+                  : "Add a personal message to your invitation"
             }
             value={customMessage}
             onChange={(e) => setCustomMessage(e.target.value)}
             disabled={isSending}
             required={invitationType === COLLABORATION_TYPE.INDIVIDUAL_CREATOR}
             maxLength={2000}
+            leadingContent={
+              isBulkInvite ? (
+                <span
+                  className="inline-flex items-center gap-1 rounded-lg bg-indigo-100 px-2 py-1 text-[11px] font-medium normal-case text-indigo-700 sm:text-xs"
+                  aria-label="Locked greeting"
+                >
+                  <Lock className="h-3 w-3 shrink-0 text-indigo-500" aria-hidden />
+                  {MESSAGE_TEMPLATE_LOCKED_GREETING}
+                </span>
+              ) : null
+            }
           />
 
-          <div className="flex justify-between items-center mt-1">
+          {isBulkInvite && (
+            <p className="mt-1 text-[10px] leading-snug text-gray-500 sm:text-xs">
+              Every creator receives this starting with Hey {"{{Name}}"}, using their first name.
+              Save a template to reuse it on the next invite.
+            </p>
+          )}
+
+          <div className="mt-1 flex items-center justify-between">
             {errors.customMessage && (
               <p className="text-[10px] text-red-500 sm:text-xs">{errors.customMessage.message}</p>
             )}
             <p
-              className={`text-[10px] sm:text-xs ${
+              className={`ml-auto text-[10px] sm:text-xs ${
                 customMessage.length >= 1800 ? "text-red-500" : "text-gray-500"
               }`}
             >
@@ -341,6 +392,15 @@ const InvitationModal = ({
           />
         </div>
       </div>
+      {isBulkInvite && (
+        <MessageTemplatesModal
+          isOpen={showTemplatesModal}
+          onClose={closeTemplatesModal}
+          onSelectTemplate={handleTemplateSelect}
+          keepPlaceholders
+          draftBody={templateDraft}
+        />
+      )}
     </Modal>
   );
 };

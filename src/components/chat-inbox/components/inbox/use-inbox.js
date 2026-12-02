@@ -10,6 +10,7 @@ import {
 import chatSocketService from "@/provider/features/chat/chat-socket.service";
 import chatService from "@/provider/features/chat/chat.service";
 import { getUser } from "@/common/utils/users.util";
+import { getBrandCompanyName } from "@/common/utils/brand-display.util";
 import DoneOutlinedIcon from "@mui/icons-material/DoneOutlined";
 import DoneAllIcon from "@mui/icons-material/DoneAll";
 
@@ -57,6 +58,12 @@ function useInbox(selectedChatId) {
 
   // Check if other user is online
   const isOtherUserOnline = otherUser ? onlineUsers.includes(otherUser.id) : false;
+  const viewingClient = Boolean(currentConversation && currentConversation.brand?.id !== user?.id);
+  const otherUserName = otherUser
+    ? (viewingClient ? getBrandCompanyName(otherUser) : "") ||
+      `${otherUser.first_name || ""} ${otherUser.last_name || ""}`.trim() ||
+      "User"
+    : "";
 
   // Check if other user is typing
   const isOtherUserTyping = selectedChatId
@@ -466,6 +473,7 @@ function useInbox(selectedChatId) {
     conversationMessages,
     currentConversation,
     otherUser,
+    otherUserName,
     isOtherUserOnline,
     isOtherUserTyping,
     isLoading: messagesState.isLoading,

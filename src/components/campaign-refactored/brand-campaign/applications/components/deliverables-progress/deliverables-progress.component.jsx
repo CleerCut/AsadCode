@@ -1,4 +1,5 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
+import MessageButton from "@/common/components/message-button/message-button.component";
 import AudienceDemographics from "@/components/audience-demographics/audience-demographics.component";
 import { Avatar } from "@mui/material";
 import CollaborationHistory from "../campaign-history/campaign-history.component";
@@ -15,6 +16,8 @@ const DeliverablesProgress = ({
   onHireClick,
   onRejectClick,
   onMessageClick,
+  messageCampaignId,
+  messageCounterpartId,
   onClearCreator = null,
   showProfileClose = false,
   isIndividualCreator = false,
@@ -87,7 +90,12 @@ const DeliverablesProgress = ({
 
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 sm:gap-4 sm:p-4">
         <div className="grid w-full grid-cols-3 gap-2">
-          <CustomButton text="Message" className="btn-primary" onClick={onMessageClick} />
+          <MessageButton
+            className="btn-primary"
+            onClick={onMessageClick}
+            campaignId={messageCampaignId}
+            counterpartId={messageCounterpartId}
+          />
           <CustomButton text="Hire" className="btn-outline" onClick={onHireClick} />
           <CustomButton text="Reject" className="btn-danger" onClick={onRejectClick} />
         </div>

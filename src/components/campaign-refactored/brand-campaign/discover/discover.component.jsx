@@ -1,9 +1,9 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
 import CustomInput from "@/common/components/custom-input/custom-input.component";
+import { Skeleton } from "@/common/components/loader/skeleton-loader.component";
 import Modal from "@/common/components/modal/modal.component";
-import NotFound from "@/common/components/not-found/not-found.component";
 import { useCampaignTabBarMobileSlot } from "@/components/campaign-refactored/campaign-tab-bar-mobile-slot.context";
-import { List, Loader2 } from "lucide-react";
+import { Check, List, Loader2, Plus, X } from "lucide-react";
 import { useEffect } from "react";
 import CreatorPreview from "./components/creator-preview/creator-preview.component";
 import DiscoverCreators from "./components/discover-creators/discover-creators.component";
@@ -26,6 +26,13 @@ export default function BrandDiscover() {
     creatorsToSave,
     savingShortlistId,
     saveToShortlistResult,
+    showNewListForm,
+    setShowNewListForm,
+    newListName,
+    setNewListName,
+    isCreatingList,
+    isSidebarCreating,
+    handleCreateListFromSave,
     handleCloseSaveToShortlist,
     handleShortlistSelect,
     handleCreateShortlist,
@@ -96,6 +103,7 @@ export default function BrandDiscover() {
           newShortlistName={newShortlistName}
           setNewShortlistName={setNewShortlistName}
           shortlistState={shortlistState}
+          isCreatingShortlist={isSidebarCreating}
           onCloseDrawer={closeShortlistDrawer}
         />
       </div>
@@ -158,13 +166,20 @@ export default function BrandDiscover() {
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
             <h5 className="min-w-0 text-sm font-bold text-primary sm:text-base">
-              Click the shortlist to save
+              {creatorsToSave?.length || 0} selected
             </h5>
-            {creatorsToSave?.length > 0 && (
-              <span className="shrink-0 text-xs text-gray-600 sm:text-sm">
-                {creatorsToSave.length} selected
-              </span>
-            )}
+            <button
+              type="button"
+              onClick={() => {
+                if (savingShortlistId || isCreatingList) return;
+                setShowNewListForm((open) => !open);
+              }}
+              disabled={Boolean(savingShortlistId) || isCreatingList}
+              aria-label="New list"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
           </div>
           <hr className="border border-primary" />
           {saveToShortlistResult ? (
@@ -220,41 +235,90 @@ export default function BrandDiscover() {
               )}
             </div>
           ) : null}
-          {shortlists.length === 0 ? (
-            <NotFound
-              title="No Shortlists Found"
-              description="Create a shortlist first to save creators."
-              icon={List}
-              showAnimation={false}
-              className="py-8"
-            />
-          ) : (
-            <ul className="mt-4 space-y-2">
-              {shortlists.map((shortlist) => {
-                const isSaving = savingShortlistId === shortlist.id;
-                return (
-                  <li key={shortlist.id}>
-                    <div
-                      className={`flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 p-2 text-xs transition-all sm:text-sm ${
-                        savingShortlistId && !isSaving
-                          ? "cursor-not-allowed opacity-60"
-                          : "cursor-pointer hover:border-primary hover:bg-indigo-50"
-                      }`}
-                      onClick={() => {
-                        if (savingShortlistId) return;
-                        confirmSaveToShortlist(shortlist.id);
-                      }}
-                    >
-                      <span className="min-w-0 truncate">{shortlist.name}</span>
-                      {isSaving && (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
-                      )}
-                    </div>
+          <div className="mt-4 space-y-2">
+            {showNewListForm && (
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <CustomInput
+                    name="newListName"
+                    placeholder="List name"
+                    value={newListName}
+                    onChange={(e) => setNewListName(e.target.value)}
+                    disabled={Boolean(savingShortlistId) || isCreatingList}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" && !isCreatingList) {
+                        event.preventDefault();
+                        handleCreateListFromSave();
+                      }
+                    }}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowNewListForm(false);
+                    setNewListName("");
+                  }}
+                  disabled={isCreatingList}
+                  aria-label="Cancel"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCreateListFromSave}
+                  disabled={isCreatingList || Boolean(savingShortlistId) || !newListName.trim()}
+                  aria-label="Create list"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {isCreatingList ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Check className="h-4 w-4" />
+                  )}
+                </button>
+              </div>
+            )}
+            {shortlistState.getAllShortlists?.isLoading && shortlists.length === 0 ? (
+              <ul className="space-y-2" aria-hidden>
+                {[1, 2, 3].map((row) => (
+                  <li key={row} className="rounded-lg border border-gray-200 p-2">
+                    <Skeleton className="h-4 w-2/3" />
                   </li>
-                );
-              })}
-            </ul>
-          )}
+                ))}
+              </ul>
+            ) : shortlists.length === 0 ? (
+              <p className="px-1 py-3 text-center text-xs text-gray-500 sm:text-sm">No lists yet.</p>
+            ) : (
+              <ul className="space-y-2">
+                {shortlists.map((shortlist) => {
+                  const isSaving = savingShortlistId === shortlist.id && !isCreatingList;
+                  const saveBusy = Boolean(savingShortlistId) || isCreatingList;
+                  return (
+                    <li key={shortlist.id}>
+                      <div
+                        className={`flex w-full items-center justify-between gap-2 rounded-lg border border-gray-200 p-2 text-xs transition-all sm:text-sm ${
+                          saveBusy && !isSaving
+                            ? "cursor-not-allowed opacity-60"
+                            : "cursor-pointer hover:border-primary hover:bg-indigo-50"
+                        }`}
+                        onClick={() => {
+                          if (saveBusy) return;
+                          confirmSaveToShortlist(shortlist.id);
+                        }}
+                      >
+                        <span className="min-w-0 truncate">{shortlist.name}</span>
+                        {isSaving && (
+                          <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
         </div>
       </Modal>
     </div>

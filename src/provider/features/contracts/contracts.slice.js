@@ -23,6 +23,17 @@ const generalState = {
   data: null,
 };
 
+function uniqueSavedClauses(rows) {
+  if (!Array.isArray(rows)) return [];
+  const seen = new Set();
+  return rows.filter((clause) => {
+    const id = clause?.id;
+    if (!id || seen.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
+}
+
 const individualCollaborationContractsState = {
   ...generalState,
   isCompleted: null,
@@ -47,6 +58,9 @@ const initialState = {
   sendContract: generalState,
   signContract: generalState,
   declineContract: generalState,
+  getSavedClauses: generalState,
+  saveClause: generalState,
+  deleteSavedClause: generalState,
 };
 
 export const getContractById = createAsyncThunk(
@@ -143,6 +157,45 @@ export const declineContract = createAsyncThunk(
   async (contractId, thunkAPI) => {
     try {
       const response = await contractsService.declineContract(contractId);
+      if (response.success) return response;
+      return thunkAPI.rejectWithValue(response);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(getSerializableError(error));
+    }
+  }
+);
+
+export const getSavedClauses = createAsyncThunk(
+  "contracts/getSavedClauses",
+  async (_, thunkAPI) => {
+    try {
+      const response = await contractsService.getSavedClauses();
+      if (response.success) return response;
+      return thunkAPI.rejectWithValue(response);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(getSerializableError(error));
+    }
+  }
+);
+
+export const saveClause = createAsyncThunk(
+  "contracts/saveClause",
+  async (clause, thunkAPI) => {
+    try {
+      const response = await contractsService.saveClause(clause);
+      if (response.success) return response;
+      return thunkAPI.rejectWithValue(response);
+    } catch (error) {
+      return thunkAPI.rejectWithValue(getSerializableError(error));
+    }
+  }
+);
+
+export const deleteSavedClause = createAsyncThunk(
+  "contracts/deleteSavedClause",
+  async (clauseId, thunkAPI) => {
+    try {
+      const response = await contractsService.deleteSavedClause(clauseId);
       if (response.success) return response;
       return thunkAPI.rejectWithValue(response);
     } catch (error) {
@@ -333,6 +386,42 @@ export const contractsSlice = createSlice({
         state.declineContract.isError = true;
         state.declineContract.message = action.payload?.message || "Failed to decline contract";
         state.declineContract.data = null;
+      })
+      .addCase(getSavedClauses.pending, (state) => {
+        state.getSavedClauses.isLoading = true;
+        state.getSavedClauses.isError = false;
+      })
+      .addCase(getSavedClauses.fulfilled, (state, action) => {
+        state.getSavedClauses.isLoading = false;
+        state.getSavedClauses.isSuccess = true;
+        state.getSavedClauses.data = uniqueSavedClauses(action.payload?.data);
+      })
+      .addCase(getSavedClauses.rejected, (state, action) => {
+        state.getSavedClauses.isLoading = false;
+        state.getSavedClauses.isError = true;
+        state.getSavedClauses.message = action.payload?.message || "Failed to load saved clauses";
+      })
+      .addCase(saveClause.pending, (state) => {
+        state.saveClause.isLoading = true;
+        state.saveClause.isError = false;
+      })
+      .addCase(saveClause.fulfilled, (state, action) => {
+        state.saveClause.isLoading = false;
+        state.saveClause.isSuccess = true;
+        const clause = action.payload?.data;
+        const current = uniqueSavedClauses(state.getSavedClauses.data);
+        state.getSavedClauses.data = clause?.id
+          ? uniqueSavedClauses([clause, ...current])
+          : current;
+      })
+      .addCase(saveClause.rejected, (state, action) => {
+        state.saveClause.isLoading = false;
+        state.saveClause.isError = true;
+        state.saveClause.message = action.payload?.message || "Failed to save clause";
+      })
+      .addCase(deleteSavedClause.fulfilled, (state, action) => {
+        const current = Array.isArray(state.getSavedClauses.data) ? state.getSavedClauses.data : [];
+        state.getSavedClauses.data = current.filter((item) => item.id !== action.meta.arg);
       });
   },
 });

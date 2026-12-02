@@ -42,6 +42,23 @@ const declineContract = async (contractId) => {
   return response.data;
 };
 
+const getSavedClauses = async () => {
+  const response = await api().get("/contracts/saved-clauses");
+  return response.data;
+};
+
+const clauseRequestHeaders = { "x-skip-toast": "true" };
+
+const saveClause = async (clause) => {
+  const response = await api(clauseRequestHeaders).post("/contracts/saved-clauses", clause);
+  return response.data;
+};
+
+const deleteSavedClause = async (clauseId) => {
+  const response = await api(clauseRequestHeaders).delete(`/contracts/saved-clauses/${clauseId}`);
+  return response.data;
+};
+
 const contractsService = {
   getContractById,
   getContractsByCampaign,
@@ -51,6 +68,9 @@ const contractsService = {
   sendContract,
   signContract,
   declineContract,
+  getSavedClauses,
+  saveClause,
+  deleteSavedClause,
 };
 
 export default contractsService;

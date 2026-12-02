@@ -115,6 +115,7 @@ export default function OffersModal({ show, onClose, onContractAction }) {
           mentions: contractPreviewData.mentions,
           additionalClauseTitle: contractPreviewData.additionalClauseTitle,
           additionalClauseBody: contractPreviewData.additionalClauseBody,
+          additionalClauses: contractPreviewData.additionalClauses,
         }}
         creatorData={user}
         campaignData={campaign}

@@ -24,7 +24,13 @@ const getEmptyFormData = (category = DEFAULT_MESSAGE_TEMPLATE_CATEGORY) => ({
   category: normalizeTemplateCategory(category),
 });
 
-const useMessageTemplatesModal = (isOpen, onSelectTemplate, creatorName) => {
+const useMessageTemplatesModal = (
+  isOpen,
+  onSelectTemplate,
+  creatorName,
+  keepPlaceholders = false,
+  draftBody = null
+) => {
   const dispatch = useDispatch();
   const { templates, getAllTemplates: getAllTemplatesState } = useSelector(
     (state) => state.messageTemplates
@@ -59,8 +65,19 @@ const useMessageTemplatesModal = (isOpen, onSelectTemplate, creatorName) => {
       setEditingTemplate(null);
       setFormData(getEmptyFormData());
       setDeleteTemplateId(null);
+      return;
     }
-  }, [isOpen]);
+
+    if (draftBody == null) return;
+
+    setShowForm(true);
+    setEditingTemplate(null);
+    setFormData({
+      name: "",
+      body: stripLockedTemplateGreeting(draftBody),
+      category: normalizeTemplateCategory(DEFAULT_MESSAGE_TEMPLATE_CATEGORY),
+    });
+  }, [isOpen, draftBody]);
 
   useEffect(() => {
     if (prevCreatingRef.current && !isCreating && createSuccess) {
@@ -143,9 +160,12 @@ const useMessageTemplatesModal = (isOpen, onSelectTemplate, creatorName) => {
 
   const handleSelectTemplate = useCallback(
     (template) => {
-      onSelectTemplate(buildTemplateMessage(template, creatorName));
+      const message = keepPlaceholders
+        ? composeTemplateBody(template?.body || "")
+        : buildTemplateMessage(template, creatorName);
+      onSelectTemplate(message);
     },
-    [creatorName, onSelectTemplate]
+    [creatorName, keepPlaceholders, onSelectTemplate]
   );
 
   return {

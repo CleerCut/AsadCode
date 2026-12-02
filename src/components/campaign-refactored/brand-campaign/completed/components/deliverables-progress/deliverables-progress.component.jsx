@@ -1,4 +1,5 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
+import MessageButton from "@/common/components/message-button/message-button.component";
 import { Skeleton } from "@/common/components/loader/skeleton-loader.component";
 import Loader from "@/common/components/loader/loader.component";
 import NotFound from "@/common/components/not-found/not-found.component";
@@ -32,6 +33,7 @@ const DeliverablesProgressCompleted = ({
   const {
     messageThreadHook,
     handleMessageClick,
+    messageCampaignId,
     creator,
     creatorUserId,
     privateNotes,
@@ -142,10 +144,11 @@ const DeliverablesProgressCompleted = ({
   const renderQuickActions = () => (
     <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
       <h4 className="mb-2 text-sm font-semibold text-gray-800">Quick Actions</h4>
-      <CustomButton
-        text="Message"
+      <MessageButton
         className="btn-primary min-h-8 w-full !text-[11px] sm:min-h-9 sm:!text-xs md:!text-sm"
         onClick={handleMessageClick}
+        campaignId={messageCampaignId}
+        counterpartId={creatorUserId}
       />
     </div>
   );
@@ -546,6 +549,7 @@ const DeliverablesProgressCompleted = ({
                 mentions: selectedContract.mentions,
                 additionalClauseTitle: selectedContract.additionalClauseTitle,
                 additionalClauseBody: selectedContract.additionalClauseBody,
+                additionalClauses: selectedContract.additionalClauses,
               }}
               creatorData={user}
               campaignData={selectedCampaign}

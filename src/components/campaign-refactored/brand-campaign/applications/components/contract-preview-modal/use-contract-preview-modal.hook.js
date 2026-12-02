@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { formatDate } from "@/common/utils/date.utils";
 import { COMPENSATION_TYPE } from "@/common/constants/campaign.constant";
 import { getBrandDisplayNameForBrandUser } from "@/common/utils/brand-display.util";
+import { contractClausesFromSource } from "@/common/utils/contract-clause.util";
 import {
   creatorPayoutFeeClause,
   formatContractCompensationLabel,
@@ -185,8 +186,14 @@ export default function useContractPreviewModal({
     const exclusivity = formatExclusivityForDisplay(contractData.exclusivityClause);
 
     const contractIdText = contractId || contractData.contractId || "DRAFT";
-    const hasAdditionalClause =
-      Boolean(contractData.additionalClauseTitle) && Boolean(contractData.additionalClauseBody);
+    const additionalClauses = contractClausesFromSource(contractData);
+    const additionalClauseText = additionalClauses
+      .map(
+        (clause, index) =>
+          `${8 + index}. ${clause.title}\n${clause.body}\n\n`
+      )
+      .join("");
+    const signatureSection = 8 + additionalClauses.length;
 
     return `CleerCut Collaboration Agreement
 
@@ -241,9 +248,8 @@ This Agreement may be cancelled by either party prior to the start of deliverabl
 
 Any disputes arising under this Agreement will be resolved by CleerCut's mediation team within 48 hours of receipt. Funds held in escrow will be refunded to the Client if no deliverables are completed.
 
-${hasAdditionalClause ? `8. ${contractData.additionalClauseTitle}\n` : ""}
-${hasAdditionalClause ? `${contractData.additionalClauseBody}\n\n` : ""}
-${hasAdditionalClause ? `9. Agreement and Signatures\n` : `8. Agreement and Signatures\n`}
+${additionalClauseText}${signatureSection}. Agreement and Signatures
+
 
 By clicking "Agree & Accept Contract," both parties acknowledge and agree to the terms herein. This action constitutes a valid e-signature under the E-SIGN Act, UETA, and applicable electronic transaction laws.
 

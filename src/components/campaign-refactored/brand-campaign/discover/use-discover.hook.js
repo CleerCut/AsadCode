@@ -31,6 +31,10 @@ function useDiscover() {
   const [creatorsToSave, setCreatorsToSave] = useState([]);
   const [savingShortlistId, setSavingShortlistId] = useState(null);
   const [saveToShortlistResult, setSaveToShortlistResult] = useState(null);
+  const [showNewListForm, setShowNewListForm] = useState(false);
+  const [newListName, setNewListName] = useState("");
+  const [isCreatingList, setIsCreatingList] = useState(false);
+  const [listCreateSource, setListCreateSource] = useState(null);
   const [userCampaigns, setUserCampaigns] = useState([]);
   const [shortlistMenuOpen, setShortlistMenuOpen] = useState(false);
 
@@ -89,12 +93,19 @@ function useDiscover() {
   }, []);
 
   // Handle new shortlist creation
-  const handleCreateShortlist = () => {
-    if (newShortlistName.trim()) {
-      dispatch(createShortlist({ name: newShortlistName.trim() }));
-      setNewShortlistName("");
-      setIsNewShortlistDialogOpen(false);
-    }
+  const handleCreateShortlist = async () => {
+    const name = newShortlistName.trim();
+    if (!name || listCreateSource) return false;
+
+    setListCreateSource("sidebar");
+    const result = await dispatch(createShortlist({ name }));
+    setListCreateSource(null);
+
+    if (!createShortlist.fulfilled.match(result)) return false;
+
+    setNewShortlistName("");
+    setIsNewShortlistDialogOpen(false);
+    return true;
   };
 
   // Handle creator preview
@@ -119,15 +130,19 @@ function useDiscover() {
 
     saveSuccessCallbackRef.current = onSuccess || null;
     setSaveToShortlistResult(null);
+    setShowNewListForm(false);
+    setNewListName("");
     setCreatorsToSave(creators);
     setSaveToShortlistDialogOpen(true);
   };
 
   const handleCloseSaveToShortlist = () => {
-    if (savingShortlistId) return;
+    if (savingShortlistId || isCreatingList) return;
     saveSuccessCallbackRef.current = null;
     setCreatorsToSave([]);
     setSaveToShortlistResult(null);
+    setShowNewListForm(false);
+    setNewListName("");
     setSaveToShortlistDialogOpen(false);
   };
 
@@ -137,15 +152,17 @@ function useDiscover() {
   };
 
   // Confirm adding creator(s) to selected shortlist
-  const confirmSaveToShortlist = async (shortlistId) => {
+  const confirmSaveToShortlist = async (shortlistId, shortlistNameOverride, selectList = false) => {
     if (!creatorsToSave.length || savingShortlistId) return;
 
     setSavingShortlistId(shortlistId);
     setSaveToShortlistResult(null);
 
     const shortlistName =
+      shortlistNameOverride ||
       (shortlistState.getAllShortlists.data || []).find((shortlist) => shortlist.id === shortlistId)
-        ?.name || "this shortlist";
+        ?.name ||
+      "this shortlist";
 
     let added = [];
     let alreadyIn = [];
@@ -194,12 +211,12 @@ function useDiscover() {
     if (added.length > 0) {
       const refetchResult = await dispatch(getAllShortlists());
 
-      if (selectedShortlist && selectedShortlist.id === shortlistId) {
-        if (refetchResult.type === getAllShortlists.fulfilled.type && refetchResult.payload) {
-          const updatedShortlist = refetchResult.payload.find((s) => s.id === shortlistId);
-          if (updatedShortlist) {
-            setSelectedShortlist(updatedShortlist);
-          }
+      if (refetchResult.type === getAllShortlists.fulfilled.type && refetchResult.payload) {
+        const updatedShortlist = refetchResult.payload.find((s) => s.id === shortlistId);
+        const shouldSelect =
+          selectList || (selectedShortlist && selectedShortlist.id === shortlistId);
+        if (updatedShortlist && shouldSelect) {
+          setSelectedShortlist(updatedShortlist);
         }
       }
     }
@@ -216,6 +233,28 @@ function useDiscover() {
 
     setSaveToShortlistResult({ shortlistName, added, alreadyIn, failed });
     setSavingShortlistId(null);
+  };
+
+  const handleCreateListFromSave = async () => {
+    const name = newListName.trim();
+    if (!name || !creatorsToSave.length || savingShortlistId || isCreatingList || listCreateSource) {
+      return;
+    }
+
+    setListCreateSource("save");
+    setIsCreatingList(true);
+    const created = await dispatch(createShortlist({ name }));
+    if (!createShortlist.fulfilled.match(created) || !created.payload?.id) {
+      setIsCreatingList(false);
+      setListCreateSource(null);
+      return;
+    }
+
+    await confirmSaveToShortlist(created.payload.id, name, true);
+    setShowNewListForm(false);
+    setNewListName("");
+    setIsCreatingList(false);
+    setListCreateSource(null);
   };
 
   // Handle removing creator from shortlist
@@ -277,18 +316,21 @@ function useDiscover() {
   };
 
   // Handle editing shortlist name
-  const handleEditShortlist = (shortlistId, newName) => {
-    dispatch(
+  const handleEditShortlist = async (shortlistId, newName) => {
+    const result = await dispatch(
       updateShortlist({
         shortlistId,
         updateData: { name: newName },
       })
     );
 
-    // Update selected shortlist reference optimistically
+    if (!updateShortlist.fulfilled.match(result)) return false;
+
     if (selectedShortlist && selectedShortlist.id === shortlistId) {
       setSelectedShortlist({ ...selectedShortlist, name: newName });
     }
+
+    return true;
   };
 
   // Handle deleting shortlist
@@ -352,6 +394,13 @@ function useDiscover() {
     creatorsToSave,
     savingShortlistId,
     saveToShortlistResult,
+    showNewListForm,
+    setShowNewListForm,
+    newListName,
+    setNewListName,
+    isCreatingList,
+    isSidebarCreating: listCreateSource === "sidebar",
+    handleCreateListFromSave,
     saveToShortlistError: "",
     handleCloseSaveToShortlist,
     handleShortlistSelect,

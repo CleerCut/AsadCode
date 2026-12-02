@@ -1,7 +1,7 @@
 import { yupResolver } from "@hookform/resolvers/yup";
-import { useForm } from "react-hook-form";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import * as Yup from "yup";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { enqueueSnackbar } from "notistack";
 import {
@@ -24,6 +24,18 @@ import {
   HIRE_USAGE_RIGHTS_OPTIONS,
 } from "@/common/constants/options.constant";
 import { checkHasPaymentMethod, quoteCommission } from "@/provider/features/collaboration-payment/collaboration-payment.slice";
+import {
+  CONTRACT_CLAUSE_BODY_MAX,
+  CONTRACT_CLAUSE_TITLE_MAX,
+  MAX_CONTRACT_CLAUSES,
+  MAX_SAVED_CONTRACT_CLAUSES,
+} from "@/common/constants/contract-clause.constant";
+import { contractClausesFromSource } from "@/common/utils/contract-clause.util";
+import {
+  deleteSavedClause,
+  getSavedClauses,
+  saveClause,
+} from "@/provider/features/contracts/contracts.slice";
 import { formatBillingAmount } from "@/common/utils/billing-history.util";
 
 const toEmptyableNumberInputValue = (raw) => {
@@ -102,12 +114,20 @@ const createValidationSchema = (isIndividual) => {
       .transform((value) => normalizeHireExclusivity(value) ?? value)
       .required("Exclusivity clause is required")
       .oneOf([...CONTRACT_EXCLUSIVITY_VALUES], "Invalid exclusivity clause"),
-    additionalClauseTitle: Yup.string()
-      .optional()
-      .max(100, "Clause title must be less than 100 characters"),
-    additionalClauseBody: Yup.string()
-      .optional()
-      .max(2000, "Clause body must be less than 2000 characters"),
+    additionalClauses: Yup.array()
+      .max(MAX_CONTRACT_CLAUSES, "A contract can include up to 6 additional clauses")
+      .of(
+        Yup.object({
+          title: Yup.string()
+            .trim()
+            .required("Clause title is required")
+            .max(CONTRACT_CLAUSE_TITLE_MAX, "Clause title must be 100 characters or less"),
+          body: Yup.string()
+            .trim()
+            .required("Clause body is required")
+            .max(CONTRACT_CLAUSE_BODY_MAX, "Clause body must be 2,000 characters or less"),
+        })
+      ),
   };
 
   if (isIndividual) {
@@ -127,21 +147,7 @@ const createValidationSchema = (isIndividual) => {
       .min(10, "Content guidelines must be at least 10 characters");
   }
 
-  return Yup.object()
-    .shape(baseSchema)
-    .test("additional-clause-pair", "Clause title and body are both required", function (values) {
-      const title = values?.additionalClauseTitle?.trim();
-      const body = values?.additionalClauseBody?.trim();
-
-      if ((title && !body) || (!title && body)) {
-        return this.createError({
-          path: !title ? "additionalClauseTitle" : "additionalClauseBody",
-          message: !title ? "Clause title is required" : "Clause body is required",
-        });
-      }
-
-      return true;
-    });
+  return Yup.object().shape(baseSchema);
 };
 
 export default function useHireCreator({
@@ -179,11 +185,12 @@ export default function useHireCreator({
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting, isValid },
-    watch,
+    formState: { errors, isSubmitting },
     setValue,
+    getValues,
     reset,
     trigger,
+    control,
   } = useForm({
     resolver: yupResolver(validationSchema),
     mode: "onChange", // Real-time validation
@@ -199,30 +206,72 @@ export default function useHireCreator({
       totalCompensation: "",
       productPrice: "",
       customerDiscountPercent: "",
-      additionalClauseTitle: "",
-      additionalClauseBody: "",
+      additionalClauses: [],
       ...(isIndividual ? { campaignType: "", contentGuidelines: "" } : {}),
     },
   });
 
-  const watchedValues = watch();
+  const { fields: clauseFields, append, remove, replace } = useFieldArray({
+    control,
+    name: "additionalClauses",
+    keyName: "fieldId",
+  });
+  const watchedOfferFields = useWatch({
+    control,
+    name: [
+      "compensationType",
+      "campaignType",
+      "totalCompensation",
+      "customerDiscountPercent",
+      "revisionsLimit",
+      "usageRights",
+      "exclusivityClause",
+    ],
+  });
+  const [
+    compensationType,
+    campaignType,
+    totalCompensation,
+    customerDiscountPercent,
+    revisionsLimit,
+    usageRights,
+    exclusivityClause,
+  ] = Array.isArray(watchedOfferFields) ? watchedOfferFields : [];
+  const savedClausesState = useSelector((state) => state.contracts?.getSavedClauses || {});
+  const savedClauses = useMemo(() => {
+    const rows = Array.isArray(savedClausesState.data) ? savedClausesState.data : [];
+    const seen = new Set();
+    return rows.filter((clause) => {
+      const key = clause?.id || `${clause?.title || ""}::${clause?.body || ""}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [savedClausesState.data]);
+  const [savingClauseIndex, setSavingClauseIndex] = useState(null);
+  const isLoadingSavedClauses = Boolean(savedClausesState.isLoading);
+
+  useEffect(() => {
+    if (!show) return;
+    dispatch(getSavedClauses());
+  }, [show, dispatch]);
 
   const isAffiliateOffer =
     (isIndividual
-      ? watchedValues.campaignType === CAMPAIGN_TYPE.AFFILIATE
+      ? campaignType === CAMPAIGN_TYPE.AFFILIATE
       : campaignData?.campaign_type === CAMPAIGN_TYPE.AFFILIATE) ||
-    watchedValues.compensationType === COMPENSATION_TYPE.COMMISSION;
+    compensationType === COMPENSATION_TYPE.COMMISSION;
 
   const isCompensationTypeLocked =
     !isIndividual && campaignData?.campaign_type === CAMPAIGN_TYPE.AFFILIATE;
 
   const offerCampaignType = (
-    isIndividual ? watchedValues.campaignType : campaignData?.campaign_type || ""
+    isIndividual ? campaignType : campaignData?.campaign_type || ""
   )
     ?.toString?.()
     .toUpperCase();
-  const offerCompensationType = (watchedValues.compensationType || "").toUpperCase();
-  const compensationAmount = parseFloat(watchedValues.totalCompensation);
+  const offerCompensationType = (compensationType || "").toUpperCase();
+  const compensationAmount = parseFloat(totalCompensation);
   const enteredCents = Number.isFinite(compensationAmount)
     ? Math.round(compensationAmount * 100)
     : 0;
@@ -342,16 +391,19 @@ export default function useHireCreator({
       );
       setValue("gender", campaignData.creator_gender || "");
       setValue("language", campaignData.creator_language || "");
-      setValue("additionalClauseTitle", campaignData.additional_clause_title || "");
-      setValue("additionalClauseBody", campaignData.additional_clause_body || "");
     }
-  }, [campaignData, creatorData, setValue, isIndividual, applySharedOfferDefaults]);
+    replace(contractClausesFromSource(campaignData));
+  }, [campaignData, creatorData, setValue, replace, isIndividual, applySharedOfferDefaults]);
 
-  // Initialize form when modal opens
+  const formOpenedRef = useRef(false);
   useEffect(() => {
-    if (show && campaignData && creatorData) {
-      initializeForm();
+    if (!show) {
+      formOpenedRef.current = false;
+      return;
     }
+    if (formOpenedRef.current || !campaignData || !creatorData) return;
+    formOpenedRef.current = true;
+    initializeForm();
   }, [show, campaignData, creatorData, initializeForm]);
 
   // Reset form and preview when modal closes
@@ -364,20 +416,14 @@ export default function useHireCreator({
 
   useEffect(() => {
     if (!isIndividual) return;
-    const campaignType = watchedValues.campaignType;
     if (campaignType === CAMPAIGN_TYPE.AFFILIATE) {
-      if (watchedValues.compensationType !== COMPENSATION_TYPE.COMMISSION) {
+      if (compensationType !== COMPENSATION_TYPE.COMMISSION) {
         setValue("compensationType", COMPENSATION_TYPE.COMMISSION, { shouldValidate: true });
       }
-    } else if (watchedValues.compensationType === COMPENSATION_TYPE.COMMISSION) {
+    } else if (compensationType === COMPENSATION_TYPE.COMMISSION) {
       setValue("campaignType", CAMPAIGN_TYPE.AFFILIATE, { shouldValidate: true });
     }
-  }, [
-    isIndividual,
-    watchedValues.campaignType,
-    watchedValues.compensationType,
-    setValue,
-  ]);
+  }, [isIndividual, campaignType, compensationType, setValue]);
 
   // Function to create enriched contract data for preview/submission
   const createEnrichedContractData = useCallback(
@@ -418,9 +464,9 @@ export default function useHireCreator({
 
   // Payment required for paid offers and Affiliate (card on file for commission settlement)
   const isPaymentRequired = useCallback(() => {
-    const compType = (watchedValues?.compensationType || "").toUpperCase();
+    const compType = (compensationType || "").toUpperCase();
     const campType = (
-      isIndividual ? watchedValues?.campaignType : campaignData?.campaign_type
+      isIndividual ? campaignType : campaignData?.campaign_type
     )
       ?.toString?.()
       .toUpperCase?.();
@@ -441,8 +487,8 @@ export default function useHireCreator({
     }
     return true;
   }, [
-    watchedValues?.compensationType,
-    watchedValues?.campaignType,
+    compensationType,
+    campaignType,
     isIndividual,
     campaignData?.campaign_type,
   ]);
@@ -483,7 +529,7 @@ export default function useHireCreator({
   };
 
   const getCompensationInputLabel = useCallback(() => {
-    switch (watchedValues.compensationType) {
+    switch (compensationType) {
       case COMPENSATION_TYPE.PAID:
         return "Total Compensation ($)";
       case COMPENSATION_TYPE.COMMISSION:
@@ -493,7 +539,7 @@ export default function useHireCreator({
       default:
         return "Compensation";
     }
-  }, [watchedValues.compensationType]);
+  }, [compensationType]);
 
   const isCompensationRequired = useCallback(() => {
     return true;
@@ -503,6 +549,46 @@ export default function useHireCreator({
     setShowPreview(true);
   }, []);
 
+  const handleAddClause = useCallback(() => {
+    if (clauseFields.length >= MAX_CONTRACT_CLAUSES) return;
+    append({ title: "", body: "" });
+  }, [append, clauseFields.length]);
+
+  const handleUseSavedClause = useCallback(
+    (clauseId) => {
+      if (!clauseId || clauseFields.length >= MAX_CONTRACT_CLAUSES) return;
+      const saved = savedClauses.find((clause) => clause.id === clauseId);
+      if (!saved) return;
+      const alreadyAdded = (getValues("additionalClauses") || []).some(
+        (clause) => clause?.title?.trim() === saved.title && clause?.body?.trim() === saved.body
+      );
+      if (alreadyAdded) return;
+      append({ title: saved.title, body: saved.body });
+    },
+    [append, clauseFields.length, getValues, savedClauses]
+  );
+
+  const handleSaveClause = useCallback(
+    async (index) => {
+      const clause = getValues(`additionalClauses.${index}`);
+      const title = clause?.title?.trim();
+      const body = clause?.body?.trim();
+      if (!title || !body || savedClauses.length >= MAX_SAVED_CONTRACT_CLAUSES) return;
+      setSavingClauseIndex(index);
+      await dispatch(saveClause({ title, body }));
+      setSavingClauseIndex(null);
+    },
+    [dispatch, getValues, savedClauses.length]
+  );
+
+  const deleteSavedClauseById = useCallback(
+    async (clauseId) => {
+      const result = await dispatch(deleteSavedClause(clauseId));
+      return deleteSavedClause.fulfilled.match(result);
+    },
+    [dispatch]
+  );
+
   const handleFormSubmit = useCallback(
     async (data) => {
       await trigger();
@@ -511,26 +597,22 @@ export default function useHireCreator({
     [trigger, onSubmit]
   );
 
-  const revisionsLimitValue = watchedValues?.revisionsLimit?.toString?.() || "";
-  const usageRightsValue =
-    normalizeHireUsageRights(watchedValues?.usageRights) || "no_usage";
-  const exclusivityValue =
-    normalizeHireExclusivity(watchedValues?.exclusivityClause) || "none";
-  const campaignTypeValue = watchedValues?.campaignType || "";
+  const revisionsLimitValue = revisionsLimit?.toString?.() || "";
+  const usageRightsValue = normalizeHireUsageRights(usageRights) || "no_usage";
+  const exclusivityValue = normalizeHireExclusivity(exclusivityClause) || "none";
+  const campaignTypeValue = campaignType || "";
 
   useEffect(() => {
     if (!show) return;
-    const rawUsage = watchedValues?.usageRights;
-    const normalizedUsage = normalizeHireUsageRights(rawUsage);
-    if (rawUsage && normalizedUsage && rawUsage !== normalizedUsage) {
+    const normalizedUsage = normalizeHireUsageRights(usageRights);
+    if (usageRights && normalizedUsage && usageRights !== normalizedUsage) {
       setValue("usageRights", normalizedUsage, { shouldValidate: true });
     }
-    const rawExclusivity = watchedValues?.exclusivityClause;
-    const normalizedExclusivity = normalizeHireExclusivity(rawExclusivity);
-    if (rawExclusivity && normalizedExclusivity && rawExclusivity !== normalizedExclusivity) {
+    const normalizedExclusivity = normalizeHireExclusivity(exclusivityClause);
+    if (exclusivityClause && normalizedExclusivity && exclusivityClause !== normalizedExclusivity) {
       setValue("exclusivityClause", normalizedExclusivity, { shouldValidate: true });
     }
-  }, [show, watchedValues?.usageRights, watchedValues?.exclusivityClause, setValue]);
+  }, [show, usageRights, exclusivityClause, setValue]);
 
   const usageRightsOption =
     HIRE_USAGE_RIGHTS_OPTIONS.find((option) => option.value === usageRightsValue) ||
@@ -544,7 +626,10 @@ export default function useHireCreator({
     handleSubmit,
     errors,
     onSubmit,
-    watch: watchedValues,
+    control,
+    getValues,
+    compensationType,
+    customerDiscountPercent,
     setValue,
     reset,
     initializeForm,
@@ -552,7 +637,6 @@ export default function useHireCreator({
     isCompensationRequired,
     isSubmitting: isSubmitting || isLoading,
     trigger,
-    isValid,
     createEnrichedContractData,
     hasPaymentMethod,
     canFundCollaborations,
@@ -567,6 +651,18 @@ export default function useHireCreator({
     usageRightsOption,
     exclusivityOption,
     campaignTypeValue,
+    clauseFields,
+    savedClauses,
+    savingClauseIndex,
+    isLoadingSavedClauses,
+    maxContractClauses: MAX_CONTRACT_CLAUSES,
+    maxSavedClauses: MAX_SAVED_CONTRACT_CLAUSES,
+    clauseBodyMax: CONTRACT_CLAUSE_BODY_MAX,
+    handleAddClause,
+    handleRemoveClause: remove,
+    handleUseSavedClause,
+    handleSaveClause,
+    deleteSavedClauseById,
     isIndividualCollaboration: isIndividual,
     isPaymentRequired,
     refreshPaymentStatus,

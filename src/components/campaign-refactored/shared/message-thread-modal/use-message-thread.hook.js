@@ -9,6 +9,8 @@ import {
   getConversationMessages,
   sendMessage,
   markConversationMessagesAsSeen,
+  setActiveConversation,
+  clearConversationUnread,
 } from "@/provider/features/chat/chat.slice";
 import chatSocketService from "@/provider/features/chat/chat-socket.service";
 import chatService from "@/provider/features/chat/chat.service";
@@ -300,6 +302,9 @@ const useMessageThread = (
           hasFetchedMessagesRef.current = false;
         }
 
+        dispatch(setActiveConversation({ conversationId: convId, userId: currentUser.id }));
+        dispatch(clearConversationUnread({ conversationId: convId, userId: currentUser.id }));
+
         if (!chatSocketService.isSocketConnected()) {
           chatSocketService.connect(dispatch);
         }
@@ -336,9 +341,17 @@ const useMessageThread = (
     }
 
     if (conversationId && !String(conversationId).startsWith("demo-local-")) {
+      const currentUser = getUser();
       chatSocketService.leaveConversation(conversationId);
+      if (currentUser?.id) {
+        dispatch(
+          clearConversationUnread({ conversationId, userId: currentUser.id })
+        );
+        dispatch(markConversationMessagesAsSeen(conversationId));
+      }
     }
 
+    dispatch(setActiveConversation(null));
     setIsModalOpen(false);
     setConversationId(null);
     setNewMessage("");
@@ -532,7 +545,7 @@ const useMessageThread = (
 
   const handleKeyPress = useCallback(
     (e) => {
-      if (e.key === "Enter" && !e.shiftKey) {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         sendMessageHandler();
       }

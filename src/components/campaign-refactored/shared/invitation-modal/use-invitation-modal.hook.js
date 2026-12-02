@@ -9,6 +9,10 @@ import {
   sendInvitation,
 } from "@/provider/features/invitation/invitation.slice";
 import { COLLABORATION_TYPE, COMPENSATION_TYPE } from "@/common/constants/campaign.constant";
+import {
+  composeTemplateBody,
+  stripLockedTemplateGreeting,
+} from "@/common/utils/message-template.util";
 
 const invitationSchema = yup.object({
   customMessage: yup.string().max(2000, "Message cannot exceed 2,000 characters"),
@@ -25,6 +29,8 @@ const useInvitationModal = ({ isOpen, onRefreshCampaigns } = {}) => {
   const isSending = Boolean(isSendingSingle || isBulkSending);
 
   const [selectedCampaign, setSelectedCampaign] = useState(null);
+  const [showTemplatesModal, setShowTemplatesModal] = useState(false);
+  const [templateDraft, setTemplateDraft] = useState(null);
 
   useEffect(() => {
     if (isOpen && onRefreshCampaigns) {
@@ -154,6 +160,28 @@ const useInvitationModal = ({ isOpen, onRefreshCampaigns } = {}) => {
       customMessage: "",
     });
     setSelectedCampaign(null);
+    setShowTemplatesModal(false);
+    setTemplateDraft(null);
+  };
+
+  const openTemplatesModal = () => {
+    setTemplateDraft(null);
+    setShowTemplatesModal(true);
+  };
+
+  const openSaveTemplate = () => {
+    setTemplateDraft(customMessage);
+    setShowTemplatesModal(true);
+  };
+
+  const closeTemplatesModal = () => {
+    setShowTemplatesModal(false);
+    setTemplateDraft(null);
+  };
+
+  const handleTemplateSelect = (message) => {
+    setCustomMessage(stripLockedTemplateGreeting(message));
+    setShowTemplatesModal(false);
   };
 
   const handleClose = (onClose) => {
@@ -203,7 +231,9 @@ const useInvitationModal = ({ isOpen, onRefreshCampaigns } = {}) => {
       collaboration_type: collaborationType,
       campaign_id:
         collaborationType === COLLABORATION_TYPE.MULTI_CREATOR ? selectedCampaign.id : null,
-      custom_message: customMessage.trim() || null,
+      custom_message: customMessage.trim()
+        ? composeTemplateBody(customMessage.trim())
+        : null,
     };
 
     const result = await dispatch(sendBulkInvitations(bulkInvitationData));
@@ -234,6 +264,12 @@ const useInvitationModal = ({ isOpen, onRefreshCampaigns } = {}) => {
     handleSubmit,
     handleBulkSubmit,
     formatCompensation,
+    showTemplatesModal,
+    templateDraft,
+    openTemplatesModal,
+    openSaveTemplate,
+    closeTemplatesModal,
+    handleTemplateSelect,
   };
 };
 

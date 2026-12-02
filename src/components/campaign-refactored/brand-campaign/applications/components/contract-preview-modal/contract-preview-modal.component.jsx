@@ -27,14 +27,14 @@ export default function ContractPreviewModal({
                 CleerCut Collaboration Agreement
               </h2>
 
-              <div className="space-y-3 text-xs leading-relaxed text-gray-800 sm:space-y-4 sm:text-sm">
+              <div className="space-y-3 break-words text-xs leading-relaxed text-gray-800 sm:space-y-4 sm:text-sm">
                 {contractText.split("\n\n").map((paragraph, index) => {
                   if (paragraph.trim() === "") return null;
 
                   if (paragraph.match(/^\d+\.\s+[A-Z]/)) {
                     return (
                       <div key={index} className="mt-4 sm:mt-6">
-                        <h3 className="mb-2 text-xs font-semibold text-gray-900 sm:mb-3 sm:text-base">
+                        <h3 className="mb-2 break-words text-xs font-semibold text-gray-900 sm:mb-3 sm:text-base">
                           {paragraph.trim()}
                         </h3>
                       </div>
@@ -44,13 +44,13 @@ export default function ContractPreviewModal({
                   if (paragraph.includes("•")) {
                     return (
                       <div key={index} className="ml-2 sm:ml-4">
-                        <p className="whitespace-pre-line leading-relaxed">{paragraph.trim()}</p>
+                        <p className="whitespace-pre-line break-words leading-relaxed">{paragraph.trim()}</p>
                       </div>
                     );
                   }
 
                   return (
-                    <p key={index} className="mb-2 whitespace-pre-line leading-relaxed sm:mb-3">
+                    <p key={index} className="mb-2 whitespace-pre-line break-words leading-relaxed sm:mb-3">
                       {paragraph.trim()}
                     </p>
                   );

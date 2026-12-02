@@ -9,6 +9,7 @@ import invitationService from "@/provider/features/invitation/invitation.service
 import { COMPENSATION_TYPE } from "@/common/constants/campaign.constant";
 import { DEFAULT_PAGE_LIMIT } from "@/common/constants/genaric.constant";
 import { useSearchParams } from "next/navigation";
+import { getBrandCompanyName } from "@/common/utils/brand-display.util";
 import useMessageThread from "@/components/campaign-refactored/shared/message-thread-modal/use-message-thread.hook";
 
 function useApplications() {
@@ -313,12 +314,9 @@ function useApplications() {
     return {
       id: messageModalState.brandId,
       name:
-        brandData?.first_name && brandData?.last_name
-          ? `${brandData.first_name} ${brandData.last_name}`
-          : brandData?.first_name ||
-            brandData?.brand_name ||
-            app?.brand_name ||
-            "Brand",
+        getBrandCompanyName(brandData, app?.campaign?.created_by, app?.campaign?.brand) ||
+        app?.brand_name ||
+        "Brand",
       avatar:
         brandData?.brand_profile?.logo ||
         brandData?.brand_profile?.brand_logo_url ||

@@ -1,4 +1,5 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
+import MessageButton from "@/common/components/message-button/message-button.component";
 import Loading from "@/common/components/loader/loading.component";
 import { formatDate } from "@/common/utils/formate-date";
 import ContractPreviewModal from "@/components/campaign-refactored/brand-campaign/applications/components/contract-preview-modal/contract-preview-modal.component";
@@ -28,6 +29,7 @@ const CampaignDetail = ({ selectedCampaign, isLoading }) => {
     formattedType,
     resolvedCompensationType,
     creator,
+    brandId,
     user,
     selectedContract,
     contractPreviewBrandName,
@@ -356,7 +358,12 @@ const CampaignDetail = ({ selectedCampaign, isLoading }) => {
                     onClick={handleOpenContractModal}
                   />
                 )}
-                <CustomButton text="Message" className="btn-primary" onClick={handleMessageClick} />
+                <MessageButton
+                  className="btn-primary"
+                  onClick={handleMessageClick}
+                  campaignId={campaign?.id}
+                  counterpartId={brandId}
+                />
               </>
             )}
             <CustomButton
@@ -468,6 +475,7 @@ const CampaignDetail = ({ selectedCampaign, isLoading }) => {
             mentions: selectedContract.mentions,
             additionalClauseTitle: selectedContract.additionalClauseTitle,
             additionalClauseBody: selectedContract.additionalClauseBody,
+            additionalClauses: selectedContract.additionalClauses,
           }}
           creatorData={user}
           campaignData={campaign?.campaign || campaign}

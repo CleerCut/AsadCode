@@ -1,0 +1,4 @@
+export const MAX_CONTRACT_CLAUSES = 6;
+export const MAX_SAVED_CONTRACT_CLAUSES = 25;
+export const CONTRACT_CLAUSE_TITLE_MAX = 100;
+export const CONTRACT_CLAUSE_BODY_MAX = 2000;

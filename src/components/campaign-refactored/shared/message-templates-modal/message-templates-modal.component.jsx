@@ -10,7 +10,14 @@ import { Lock } from "lucide-react";
 import MessageTemplatesCategoryList from "./components/message-templates-category-list/message-templates-category-list.component";
 import useMessageTemplatesModal from "./use-message-templates-modal.hook";
 
-const MessageTemplatesModal = ({ isOpen, onClose, onSelectTemplate, creatorName }) => {
+const MessageTemplatesModal = ({
+  isOpen,
+  onClose,
+  onSelectTemplate,
+  creatorName,
+  keepPlaceholders = false,
+  draftBody = null,
+}) => {
   const {
     templatesByCategory,
     isLoading,
@@ -31,7 +38,13 @@ const MessageTemplatesModal = ({ isOpen, onClose, onSelectTemplate, creatorName 
     handleSelectTemplate,
     deleteTemplateId,
     lockedGreeting,
-  } = useMessageTemplatesModal(isOpen, onSelectTemplate, creatorName);
+  } = useMessageTemplatesModal(
+    isOpen,
+    onSelectTemplate,
+    creatorName,
+    keepPlaceholders,
+    draftBody
+  );
 
   const handleClose = () => {
     if (!isCreating && !isUpdating && !isDeleting) {

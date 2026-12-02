@@ -19,6 +19,25 @@ export function getBrandDisplayNameForContract(campaignData) {
   return fromPerson || "[Brand Name]";
 }
 
+export function getBrandCompanyName(...holders) {
+  for (const holder of holders) {
+    if (!holder) continue;
+    if (typeof holder === "string") {
+      const trimmed = holder.trim();
+      if (trimmed) return trimmed;
+      continue;
+    }
+    const fromProfile = brandNameFromProfile(resolveBrandProfile(holder));
+    if (fromProfile) return fromProfile;
+    const direct = String(holder.brand_name || holder.brandName || "").trim();
+    if (direct) return direct;
+    const isPerson = holder.first_name || holder.firstName || holder.last_name || holder.lastName;
+    const named = String(holder.name || "").trim();
+    if (named && !isPerson) return named;
+  }
+  return "";
+}
+
 export function getBrandDisplayNameForBrandUser(brand) {
   if (!brand) return "Brand";
   const fromProfile = brandNameFromProfile(resolveBrandProfile(brand));

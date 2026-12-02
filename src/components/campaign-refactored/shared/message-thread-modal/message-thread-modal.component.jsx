@@ -6,10 +6,8 @@ import {
   Image as ImageIcon,
   LayoutTemplate,
   MoreHorizontal,
-  Phone,
   Search,
   Smile,
-  Video,
   X,
 } from "lucide-react";
 import TextArea from "@/common/components/text-area/text-area.component";
@@ -75,16 +73,12 @@ const MessageThreadModal = ({
               <h3 className="text-sm font-semibold text-gray-900 sm:text-base">
                 {creator?.name || "Creator"}
               </h3>
-              <div className="flex items-center space-x-1">
-                {isCreatorOnline ? (
-                  <>
-                    <div className="h-2 w-2 rounded-full bg-green-500" />
-                    <span className="text-[10px] text-gray-500 sm:text-sm">Online</span>
-                  </>
-                ) : (
-                  <span className="text-[10px] text-gray-400 sm:text-sm">Offline</span>
-                )}
-              </div>
+              {isCreatorOnline ? (
+                <div className="flex items-center space-x-1">
+                  <div className="h-2 w-2 rounded-full bg-green-500" />
+                  <span className="text-[10px] text-gray-500 sm:text-sm">Online</span>
+                </div>
+              ) : null}
             </div>
           </div>
 
@@ -94,18 +88,6 @@ const MessageThreadModal = ({
               className="rounded-full p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 sm:p-2"
             >
               <Search className="h-4 w-4 sm:h-5 sm:w-5" />
-            </button>
-            <button
-              type="button"
-              className="hidden rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 sm:inline-flex"
-            >
-              <Phone className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              className="hidden rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 sm:inline-flex"
-            >
-              <Video className="h-5 w-5" />
             </button>
             <button
               type="button"
@@ -295,7 +277,7 @@ const MessageThreadModal = ({
               </div>
               <div className="flex min-w-0 shrink-0 items-center gap-2">
                 <p className="hidden text-[10px] leading-snug text-gray-400 sm:block sm:text-xs">
-                  Enter to send · Shift+Enter for new line
+                  Ctrl/Cmd + Enter to send
                 </p>
                 <button
                   type="button"
@@ -317,7 +299,7 @@ const MessageThreadModal = ({
             </div>
           </div>
           <p className="mt-1 text-[10px] leading-snug text-gray-400 sm:hidden">
-            Enter to send · Shift+Enter for new line
+            Ctrl/Cmd + Enter to send
           </p>
         </div>
       </div>

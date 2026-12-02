@@ -1,3 +1,4 @@
+import { getUser } from "@/common/utils/users.util";
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import chatService from "./chat.service";
 
@@ -152,7 +153,7 @@ export const markConversationMessagesAsSeen = createAsyncThunk(
   async (conversationId, thunkAPI) => {
     try {
       const response = await chatService.markConversationMessagesAsSeen(conversationId);
-      if (response.success) return { ...response, conversationId };
+      if (response.success) return { ...response, conversationId, userId: getUser()?.id };
       return thunkAPI.rejectWithValue(response);
     } catch (error) {
       return thunkAPI.rejectWithValue(
@@ -190,7 +191,18 @@ const chatSlice = createSlice({
   reducers: {
     // Set active conversation
     setActiveConversation: (state, action) => {
-      state.activeConversationId = action.payload;
+      const payload = action.payload;
+      if (payload && typeof payload === "object") {
+        state.activeConversationId = payload.conversationId || null;
+        if (payload.userId) state.viewingUserId = payload.userId;
+        return;
+      }
+      state.activeConversationId = payload || null;
+    },
+
+    clearConversationUnread: (state, action) => {
+      const { conversationId, userId } = action.payload || {};
+      clearUnreadForViewer(state, conversationId, userId);
     },
 
     // Add message from WebSocket
@@ -204,20 +216,40 @@ const chatSlice = createSlice({
         state.messages[conversationId] = [];
       }
 
-      // Add message if it doesn't exist
+      const conversation = state.conversations.find(
+        (item) => String(item.id) === String(conversationId)
+      );
       const exists = state.messages[conversationId].some((m) => m.id === message.id);
       if (!exists) {
         state.messages[conversationId] = [...state.messages[conversationId], message];
-        // Sort messages by created_at to maintain chronological order (create new array)
         state.messages[conversationId] = [...state.messages[conversationId]].sort((a, b) => {
           const dateA = new Date(a.created_at || a.createdAt || 0);
           const dateB = new Date(b.created_at || b.createdAt || 0);
           return dateA - dateB;
         });
+
+        const senderId = message.sender?.id || message.sender_id;
+        const receiverId = message.receiver?.id || message.receiver_id;
+        const viewerIsReading =
+          state.activeConversationId &&
+          String(state.activeConversationId) === String(conversationId);
+        if (
+          conversation &&
+          !viewerIsReading &&
+          senderId &&
+          receiverId &&
+          String(senderId) !== String(receiverId)
+        ) {
+          const brandId = conversation.brand?.id || conversation.brand_id;
+          const creatorId = conversation.creator?.id || conversation.creator_id;
+          if (String(receiverId) === String(brandId)) {
+            conversation.brand_unread_count = Number(conversation.brand_unread_count || 0) + 1;
+          } else if (String(receiverId) === String(creatorId)) {
+            conversation.creator_unread_count = Number(conversation.creator_unread_count || 0) + 1;
+          }
+        }
       }
 
-      // Update conversation last message
-      const conversation = state.conversations.find((c) => c.id === conversationId);
       if (conversation) {
         conversation.last_message = message.content;
         conversation.last_message_at = message.created_at || message.createdAt;
@@ -245,7 +277,7 @@ const chatSlice = createSlice({
 
     // Update all messages in conversation to SEEN
     updateConversationMessagesToSeen: (state, action) => {
-      const { conversationId, seenAt } = action.payload;
+      const { conversationId, seenAt, seenBy } = action.payload;
 
       if (state.messages[conversationId]) {
         state.messages[conversationId] = state.messages[conversationId].map((message) => {
@@ -259,6 +291,9 @@ const chatSlice = createSlice({
           return message;
         });
       }
+
+      const seenById = seenBy?.id || seenBy;
+      clearUnreadForViewer(state, conversationId, seenById);
     },
 
     // Set online users
@@ -340,6 +375,9 @@ const chatSlice = createSlice({
         state.getUserConversations.data = action.payload.data;
         state.getUserConversations.message = action.payload.message;
         state.conversations = action.payload.data || [];
+        if (state.activeConversationId && state.viewingUserId) {
+          clearUnreadForViewer(state, state.activeConversationId, state.viewingUserId);
+        }
       })
       .addCase(getUserConversations.rejected, (state, action) => {
         state.getUserConversations.isLoading = false;
@@ -477,13 +515,34 @@ const chatSlice = createSlice({
         state.getUnreadCount.isLoading = false;
         state.getUnreadCount.isError = true;
         state.getUnreadCount.message = action.payload?.message;
+      })
+      .addCase(markConversationMessagesAsSeen.fulfilled, (state, action) => {
+        clearUnreadForViewer(
+          state,
+          action.payload?.conversationId,
+          action.payload?.userId
+        );
       });
   },
 });
 
+function clearUnreadForViewer(state, conversationId, userId) {
+  if (!conversationId || !userId) return;
+  const conversation = state.conversations.find(
+    (item) => String(item.id) === String(conversationId)
+  );
+  if (!conversation) return;
+
+  const brandId = conversation.brand?.id || conversation.brand_id;
+  const creatorId = conversation.creator?.id || conversation.creator_id;
+  if (String(brandId) === String(userId)) conversation.brand_unread_count = 0;
+  if (String(creatorId) === String(userId)) conversation.creator_unread_count = 0;
+}
+
 export const {
   setActiveConversation,
   addMessageFromSocket,
+  clearConversationUnread,
   updateMessageStatus,
   updateConversationMessagesToSeen,
   setOnlineUsers,

@@ -1,5 +1,6 @@
 import { useSelector } from "react-redux";
 import { getUser } from "@/common/utils/users.util";
+import { getBrandCompanyName } from "@/common/utils/brand-display.util";
 import { avatar as defaultAvatar } from "@/common/constants/auth.constant";
 
 function useProfile(selectedChatId) {
@@ -24,10 +25,14 @@ function useProfile(selectedChatId) {
   const isOtherUserOnline = otherUser ? onlineUsers.includes(otherUser.id) : false;
 
   // Get user profile data
+  const viewingClient = Boolean(currentConversation && currentConversation.brand?.id !== user?.id);
   const userProfile = otherUser
     ? {
         id: otherUser.id,
-        name: `${otherUser.first_name || ""} ${otherUser.last_name || ""}`.trim() || "User",
+        name:
+          (viewingClient ? getBrandCompanyName(otherUser) : "") ||
+          `${otherUser.first_name || ""} ${otherUser.last_name || ""}`.trim() ||
+          "User",
         avatar:
           otherUser.creator_profile?.profile_photo_url ||
           otherUser.brand_profile?.logo_url ||

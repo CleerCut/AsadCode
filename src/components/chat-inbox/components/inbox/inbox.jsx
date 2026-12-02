@@ -24,6 +24,7 @@ function Inbox({ selectedChatId }) {
     conversationMessages,
     currentConversation,
     otherUser,
+    otherUserName,
     isOtherUserOnline,
     isOtherUserTyping,
     isLoading,
@@ -169,9 +170,6 @@ function Inbox({ selectedChatId }) {
     otherUser.creator_profile?.profile_photo_url ||
     otherUser.brand_profile?.logo_url ||
     defaultAvatar;
-
-  const otherUserName =
-    `${otherUser.first_name || ""} ${otherUser.last_name || ""}`.trim() || "User";
 
   const otherUserRating = otherUser.creator_profile?.rating || 0;
 

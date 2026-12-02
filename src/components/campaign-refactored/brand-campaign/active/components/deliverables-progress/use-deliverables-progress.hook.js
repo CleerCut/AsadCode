@@ -689,6 +689,7 @@ const useDeliverablesProgress = (
   return {
     messageThreadHook,
     handleMessageClick,
+    messageCampaignId,
     creator,
     creatorUserId,
     formatShippingAddress,

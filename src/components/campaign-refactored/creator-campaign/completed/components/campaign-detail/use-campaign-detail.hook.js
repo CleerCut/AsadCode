@@ -3,6 +3,7 @@ import {
   CAMPAIGN_TYPE,
   COLLABORATION_TYPE,
 } from "@/common/constants/campaign.constant";
+import { getBrandCompanyName } from "@/common/utils/brand-display.util";
 import useMessageThread from "@/components/campaign-refactored/shared/message-thread-modal/use-message-thread.hook";
 
 export default function useCampaignDetail(campaign) {
@@ -59,17 +60,15 @@ export default function useCampaignDetail(campaign) {
       typeof logoCandidate === "string" && logoCandidate.startsWith("http")
         ? logoCandidate
         : undefined;
-    const nameFromCreatedBy =
-      createdBy?.first_name && createdBy?.last_name
-        ? `${createdBy.first_name} ${createdBy.last_name}`
-        : null;
     return {
       id: brandId,
       name:
-        nameFromCreatedBy ||
-        createdBy?.brand_profile?.brand_name ||
-        (typeof campaign?.brand === "string" ? campaign.brand : campaign?.brand?.name) ||
-        "Brand",
+        getBrandCompanyName(
+          createdBy,
+          campaign?.application?.brand,
+          campaign?.application?.campaign?.created_by,
+          campaign?.brand
+        ) || "Brand",
       avatar:
         createdBy?.brand_profile?.brand_logo_url ||
         createdBy?.profile_photo_url ||

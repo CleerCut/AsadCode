@@ -1,4 +1,5 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
+import MessageButton from "@/common/components/message-button/message-button.component";
 import Modal from "@/common/components/modal/modal.component";
 import { formatDate } from "@/common/utils/date.utils";
 import MessageThreadModal from "@/components/campaign-refactored/shared/message-thread-modal/message-thread-modal.component";
@@ -20,6 +21,7 @@ const CampaignDetail = ({ campaign }) => {
     campaignProgressSteps,
     progressCompletionRate,
     creator,
+    brandId,
 
     // Message thread
     messageThreadHook,
@@ -282,7 +284,12 @@ const CampaignDetail = ({ campaign }) => {
 
         {/* Action Buttons */}
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          <CustomButton text="Message" className="btn-primary" onClick={handleMessageClick} />
+          <MessageButton
+            className="btn-primary"
+            onClick={handleMessageClick}
+            campaignId={campaign?.id}
+            counterpartId={brandId}
+          />
           <CustomButton
             text="View Brief"
             className="btn-outline"

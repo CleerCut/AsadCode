@@ -400,12 +400,20 @@ function useBrandApplications() {
       ...(isIndividual && contractData.contentGuidelines
         ? { contentGuidelines: contractData.contentGuidelines }
         : {}),
-      ...(contractData.additionalClauseTitle && contractData.additionalClauseBody
-        ? {
-            additionalClauseTitle: contractData.additionalClauseTitle,
-            additionalClauseBody: contractData.additionalClauseBody,
-          }
-        : {}),
+      ...(() => {
+        const additionalClauses = (contractData.additionalClauses || [])
+          .map((clause) => ({
+            title: clause?.title?.trim() || "",
+            body: clause?.body?.trim() || "",
+          }))
+          .filter((clause) => clause.title && clause.body);
+        if (!additionalClauses.length) return {};
+        return {
+          additionalClauses,
+          additionalClauseTitle: additionalClauses[0].title,
+          additionalClauseBody: additionalClauses[0].body,
+        };
+      })(),
     };
 
     const createResult = await dispatch(createContract(contractPayload)).unwrap();

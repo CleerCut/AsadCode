@@ -1,4 +1,5 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
+import MessageButton from "@/common/components/message-button/message-button.component";
 import { COLLABORATION_TYPE } from "@/common/constants/campaign.constant";
 import { campaignTitle, formatLanguageForDisplay } from "@/common/utils/campaign.utils";
 import { formatTimeAgo } from "@/common/utils/helper.utils";
@@ -41,6 +42,13 @@ const ApplicationCard = ({
 }) => {
   const isInvitation = application.isInvitation;
   const campaign = application.campaign;
+  const messageCampaignId = campaign?.id || application.campaign_id || application.campaignId;
+  const messageBrandId =
+    application.brand?.id ||
+    application.brand_id ||
+    application.brandId ||
+    campaign?.created_by?.id ||
+    campaign?.brand_id;
   const brand = campaign?.created_by || application.brand;
   const brandName =
     brand?.first_name && brand?.last_name
@@ -223,10 +231,11 @@ const ApplicationCard = ({
         {isInvitation ? (
           <>
             {handleMessageClick && (campaign?.id || application.campaign_id) && (
-              <CustomButton
-                text="Message"
+              <MessageButton
                 className="btn-primary flex-1"
                 onClick={() => handleMessageClick(application)}
+                campaignId={messageCampaignId}
+                counterpartId={messageBrandId}
               />
             )}
             {(campaign?.id || application.campaign_id) &&
@@ -243,10 +252,11 @@ const ApplicationCard = ({
             {handleMessageClick &&
               application.status === "NEGOTIATIONS" &&
               (campaign?.id || application.campaign_id) && (
-                <CustomButton
-                  text="Message"
+                <MessageButton
                   className="btn-primary flex-1"
                   onClick={() => handleMessageClick(application)}
+                  campaignId={messageCampaignId}
+                  counterpartId={messageBrandId}
                 />
               )}
             {campaign?.id && (

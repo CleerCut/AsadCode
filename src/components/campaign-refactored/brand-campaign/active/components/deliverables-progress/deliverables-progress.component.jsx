@@ -1,4 +1,5 @@
 import CustomButton from "@/common/components/custom-button/custom-button.component";
+import MessageButton from "@/common/components/message-button/message-button.component";
 import Loading from "@/common/components/loader/loading.component";
 import { Skeleton } from "@/common/components/loader/skeleton-loader.component";
 import Modal from "@/common/components/modal/modal.component";
@@ -33,6 +34,7 @@ const DeliverablesProgress = ({
   const {
     messageThreadHook,
     handleMessageClick,
+    messageCampaignId,
     creator,
     creatorUserId,
     privateNotes,
@@ -146,7 +148,12 @@ const DeliverablesProgress = ({
     <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
       <h4 className="mb-2 text-sm font-semibold text-gray-800">Quick Actions</h4>
       <div className="flex flex-col gap-2 sm:flex-row">
-        <CustomButton text="Message" className="btn-primary w-full" onClick={handleMessageClick} />
+        <MessageButton
+          className="btn-primary w-full"
+          onClick={handleMessageClick}
+          campaignId={messageCampaignId}
+          counterpartId={creatorUserId}
+        />
         <CustomButton
           text="Mark Complete"
           onClick={handleMarkCompleteClick}
@@ -545,6 +552,7 @@ const DeliverablesProgress = ({
                   selectedContract.exclusivityClause || selectedContract.exclusivity_clause,
                 additionalClauseTitle: selectedContract.additionalClauseTitle,
                 additionalClauseBody: selectedContract.additionalClauseBody,
+                additionalClauses: selectedContract.additionalClauses,
                 customerDiscountPercent:
                   selectedContract.customerDiscountPercent ||
                   selectedContract.customer_discount_percent ||

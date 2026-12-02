@@ -58,9 +58,10 @@ function useShortlistSidebar({
     setShowDeleteConfirm(null);
   };
 
-  const handleSaveEdit = () => {
-    if (editName.trim() && editingShortlist) {
-      handleEditShortlist(editingShortlist.id, editName.trim());
+  const handleSaveEdit = async () => {
+    if (!editName.trim() || !editingShortlist) return;
+    const saved = await handleEditShortlist(editingShortlist.id, editName.trim());
+    if (saved) {
       setEditingShortlist(null);
       setEditName("");
     }
@@ -76,11 +77,11 @@ function useShortlistSidebar({
     setNewShortlistName("");
   };
 
-  const handleSaveCreate = () => {
-    if (newShortlistName.trim()) {
-      handleCreateShortlist();
+  const handleSaveCreate = async () => {
+    if (!newShortlistName.trim()) return;
+    const created = await handleCreateShortlist();
+    if (created) {
       setIsCreatingNew(false);
-      setNewShortlistName("");
     }
   };
 

@@ -5,7 +5,7 @@ import MediaKitIcon from "@/common/components/media-kit-icon/media-kit-icon.comp
 import UrgencyPill from "@/common/components/urgency-pill/urgency-pill.component";
 import { getCreatorTagMeta } from "@/common/constants/creator-tag.constant";
 import { HIDE_CREATOR_RATING_UI } from "@/common/utils/campaign.utils";
-import { Bookmark, Check, Star, User } from "lucide-react";
+import { Bookmark, Check, Loader2, Star, User } from "lucide-react";
 import { useCreatorCard } from "./use-creator-card.hook";
 
 const CreatorCard = ({
@@ -60,6 +60,7 @@ const CreatorCard = ({
     handleCardClick,
     handleSelectionToggle,
     handleSaveClick,
+    isUnsaving,
     handleInviteClickInternal,
     handleReinstateClickInternal,
     handleViewNotesClickInternal,
@@ -325,13 +326,19 @@ const CreatorCard = ({
                   <button
                     type="button"
                     onClick={handleSaveClick}
-                    className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200"
+                    disabled={isUnsaving}
+                    aria-label={isShortlist ? "Remove from shortlist" : "Save to shortlist"}
+                    className="rounded-lg bg-gray-100 p-2 hover:bg-gray-200 disabled:cursor-wait disabled:opacity-70"
                   >
-                    <Bookmark
-                      className={`w-5 h-5 ${
-                        isShortlist ? "text-primary fill-current" : "text-gray-600"
-                      }`}
-                    />
+                    {isUnsaving ? (
+                      <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                    ) : (
+                      <Bookmark
+                        className={`h-5 w-5 ${
+                          isShortlist ? "fill-current text-primary" : "text-gray-600"
+                        }`}
+                      />
+                    )}
                   </button>
                   <button
                     type="button"
@@ -366,13 +373,19 @@ const CreatorCard = ({
                 <button
                   type="button"
                   onClick={handleSaveClick}
-                  className="rounded-lg bg-gray-100 p-2 hover:bg-gray-200"
+                  disabled={isUnsaving}
+                  aria-label={isShortlist ? "Remove from shortlist" : "Save to shortlist"}
+                  className="rounded-lg bg-gray-100 p-2 hover:bg-gray-200 disabled:cursor-wait disabled:opacity-70"
                 >
-                  <Bookmark
-                    className={`h-5 w-5 ${
-                      isShortlist ? "text-primary fill-current" : "text-gray-600"
-                    }`}
-                  />
+                  {isUnsaving ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-primary" />
+                  ) : (
+                    <Bookmark
+                      className={`h-5 w-5 ${
+                        isShortlist ? "fill-current text-primary" : "text-gray-600"
+                      }`}
+                    />
+                  )}
                 </button>
                 <button
                   type="button"

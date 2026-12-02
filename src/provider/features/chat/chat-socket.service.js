@@ -71,8 +71,9 @@ class ChatSocketService {
       if (dispatch) {
         // Always add the message - the Redux slice will handle duplicate prevention
         // This ensures both sender and receiver see messages in real-time
-        const { addMessageFromSocket } = require("./chat.slice");
+        const { addMessageFromSocket, getUserConversations } = require("./chat.slice");
         dispatch(addMessageFromSocket(message));
+        dispatch(getUserConversations());
       }
     });
 
@@ -92,7 +93,7 @@ class ChatSocketService {
     this.socket.on("messages_seen", ({ conversationId, seenBy, seenAt }) => {
       if (dispatch) {
         const { updateConversationMessagesToSeen } = require("./chat.slice");
-        dispatch(updateConversationMessagesToSeen({ conversationId, seenAt }));
+        dispatch(updateConversationMessagesToSeen({ conversationId, seenAt, seenBy }));
       }
     });
 
