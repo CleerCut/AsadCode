@@ -102,15 +102,18 @@ export default function useOnboarding() {
   );
 
   const loggedInUser = getUser();
+  const isAdminUser = loggedInUser?.role === ROLES.ADMIN;
   const resolvedEmail = useMemo(
     () =>
-      resolveOnboardingEmail({
-        inviteTokenPresent,
-        inviteResumeEmail,
-        loggedInUserEmail: loggedInUser?.email || null,
-        storedEmail: getOnboardingEmail() || null,
-      }),
-    [inviteTokenPresent, inviteResumeEmail, loggedInUser?.email]
+      isAdminUser
+        ? null
+        : resolveOnboardingEmail({
+            inviteTokenPresent,
+            inviteResumeEmail,
+            loggedInUserEmail: loggedInUser?.email || null,
+            storedEmail: getOnboardingEmail() || null,
+          }),
+    [inviteTokenPresent, inviteResumeEmail, isAdminUser, loggedInUser?.email]
   );
 
   const hasUserNavigatedRef = useRef(false);
@@ -158,6 +161,11 @@ export default function useOnboarding() {
     }
 
     const user = getUser();
+    if (!t && user?.role === ROLES.ADMIN) {
+      clearOnboardingClientStorage();
+      router.push("/admin/dashboard");
+      return;
+    }
     const resumeStep = getResumeOnboardingStep(user);
     if (user?.role === ROLES.CREATOR) {
       dispatch(setIsCreatorModeMode(true));
@@ -177,7 +185,7 @@ export default function useOnboarding() {
     if (rememberedType) {
       setSelectedCreatorType(rememberedType);
     }
-  }, [dispatch]);
+  }, [dispatch, router]);
 
   useEffect(() => {
     const fromParams = searchParams?.get("token");
@@ -241,6 +249,15 @@ export default function useOnboarding() {
   }, [onboardingStatus?.user?.role, inviteTokenPresent, dispatch]);
 
   useLayoutEffect(() => {
+    if (onboardingStatus?.user?.role === ROLES.ADMIN) {
+      clearOnboardingClientStorage();
+      setShowUnfinishedOnboardingModal(false);
+      if (isLoginVerified()) {
+        router.push("/admin/dashboard");
+      }
+      return;
+    }
+
     if (hasUserNavigatedRef.current) return;
 
     const storedStep = getResumeOnboardingStep();
@@ -303,6 +320,7 @@ export default function useOnboarding() {
     onboardingStatusLoading,
     resolvedEmail,
     inviteTokenPresent,
+    router,
   ]);
 
   useEffect(() => {
