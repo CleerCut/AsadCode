@@ -67,6 +67,8 @@ export default function CustomInput({
     borderSuccessStyle,
     hasRegister,
     hasCustomOnChange,
+    assignInputRef,
+    blockNumberKeyStep,
   } = useCustomInput({
     onChange,
     type,
@@ -79,6 +81,7 @@ export default function CustomInput({
     name,
     readOnly,
     disabled,
+    customRef,
   });
 
   return (
@@ -96,7 +99,10 @@ export default function CustomInput({
           {...(hasRegister ? restRegistered : {})}
           {...(onClick && { onClick })}
           {...(onKeyPress && { onKeyPress })}
-          {...(onKeyDown && { onKeyDown })}
+          onKeyDown={(event) => {
+            blockNumberKeyStep(event);
+            onKeyDown?.(event);
+          }}
           name={name}
           onFocus={handleFocus}
           onBlur={handleBlur}
@@ -116,7 +122,7 @@ export default function CustomInput({
             })}
           {...(resolvedValue !== null &&
             resolvedValue !== undefined && { value: resolvedValue })}
-          inputRef={customRef || registerRef}
+          inputRef={assignInputRef}
           disabled={disabled}
           variant="outlined"
           startAdornment={

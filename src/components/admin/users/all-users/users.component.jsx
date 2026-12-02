@@ -31,6 +31,7 @@ const Users = () => {
     openDeleteModal,
     setOpenDeleteModal,
     userToDelete,
+    isDeletingUser,
     handleConfirmDelete,
     openImpersonateModal,
     setOpenImpersonateModal,
@@ -197,6 +198,7 @@ const Users = () => {
         mainText="Permanently delete this user account?"
         subText={`This will remove ${userToDelete?.email || "this user"} and all related data. This cannot be undone.`}
         confirmText="Delete account"
+        confirmLoading={isDeletingUser}
         closeText="Cancel"
         action={handleConfirmDelete}
         type="admin-delete-user"
